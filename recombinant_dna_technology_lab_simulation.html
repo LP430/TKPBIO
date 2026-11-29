@@ -1,0 +1,4254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recombinant DNA Technology Lab — 3D HKDSE Biology Simulation</title>
+  <!-- Three.js r128 via cdnjs for GitHub Pages, Google Sites iframe, and standalone HTML -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE RESET (DARK LAB THEME, ALL TEXT >= 12px)
+       ========================================================================== */
+    :root {
+      --bg-void: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #162033;
+      --bg-inner: #0d1526;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.45);
+
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+
+      /* Original Multi-Color Plasmid Palette */
+      --col-backbone: #38bdf8;
+      --col-insertion: #a855f7;
+      --col-antibiotic: #22c55e;
+      --col-other-gene: #f59e0b;
+      --col-goi: #14b8a6;
+
+      /* Stage 3 & 4 Outcome Plasmid Colors */
+      --out-fwd: #10b981;
+      --out-fwd-goi: #6ee7b7;
+      --out-rev: #f97316;
+      --out-rev-goi: #fde047;
+      --out-self: #c026d3;
+      --out-broken: #ef4444;
+      --out-uncut: #38bdf8;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang HK", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-main);
+      background: radial-gradient(circle at 18% 0%, #152647 0%, var(--bg-void) 62%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ==========================================================================
+       2. APP SHELL, TOP BAR & 4-STAGE STEPPER
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 14px 28px;
+      overflow-x: hidden;
+    }
+
+    .top-bar {
+      background: linear-gradient(135deg, rgba(22, 32, 51, 0.96), rgba(13, 21, 38, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(14, 165, 233, 0.4);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: #7dd3fc;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .lang-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, #22d3ee, #38bdf8);
+      color: #04101d;
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .step-pill {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      transition: all 0.2s ease;
+    }
+
+    .step-pill.clickable { cursor: pointer; }
+    .step-pill.clickable:hover { border-color: #38bdf8; background: #17243c; }
+
+    .step-pill.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(16, 185, 129, 0.14));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.2);
+    }
+
+    .step-pill.done {
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-pill.active .step-num { background: #22d3ee; color: #04101d; }
+    .step-pill.done .step-num { background: #10b981; color: #04101d; }
+
+    .step-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .step-pill.active .step-text { color: #ffffff; }
+
+    /* ==========================================================================
+       3. STRICT BOUNDED TWO-COLUMN WORKSPACE (ZERO OVERFLOW)
+       ========================================================================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 375px;
+      gap: 14px;
+      align-items: start;
+      width: 100%;
+    }
+
+    .main-grid > *,
+    .left-column > *,
+    .right-column > * {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .left-column,
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       4. BUTTONS & BADGES (ALL >= 12px)
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      color: #ffffff;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      border-color: var(--border-strong);
+      color: #f1f5f9;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #2b3b54;
+      border-color: #38bdf8;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .btn-lg {
+      padding: 12px 16px;
+      font-size: 15px;
+    }
+
+    .btn-active-pill {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: #22d3ee;
+      color: #67e8f9;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .badge-cyan { background: rgba(34, 211, 238, 0.16); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.42); }
+    .badge-green { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.42); }
+    .badge-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.42); }
+    .badge-purple { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.42); }
+
+    /* ==========================================================================
+       5. MICROCENTRIFUGE TUBE INDICATOR + 3D VIEWPORT
+       ========================================================================== */
+    .tube-banner {
+      background: linear-gradient(135deg, rgba(22, 35, 59, 0.95), rgba(13, 22, 40, 0.95));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tube-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .temp-pill {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(5, 11, 24, 0.85);
+      border: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .viewport-shell {
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #11284d 0%, #09152b 65%, #050b18 100%);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      height: 440px;
+      width: 100%;
+      box-shadow: inset 0 0 60px rgba(14, 165, 233, 0.15), 0 12px 32px rgba(0, 0, 0, 0.42);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .viewport-shell.stage3-tall { height: 470px; }
+    .viewport-shell.stage4-compact { height: 360px; }
+
+    #threeMount {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #threeMount:active { cursor: grabbing; }
+
+    #labelLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(8, 15, 32, 0.92);
+      border: 1.5px solid rgba(148, 163, 184, 0.5);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(4px);
+      line-height: 1.2;
+    }
+
+    .label-3d.sticky-callout {
+      border-width: 2px;
+      font-weight: 800;
+      background: rgba(11, 22, 44, 0.96);
+    }
+
+    /* COMPACT 30x30px COLOR-CODED CIRCULAR SYMBOL BADGE FOR STAGE 3 */
+    .symbol-badge-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 13, 28, 0.88);
+      border: 2.5px solid #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.7);
+    }
+
+    .viewport-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 6;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(7, 13, 28, 0.88);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cam-controls {
+      pointer-events: auto;
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .cam-btn {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cam-btn:hover {
+      background: #1e293b;
+      border-color: #22d3ee;
+    }
+
+    .viewport-hud-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .hud-controls-bar {
+      pointer-events: auto;
+      background: rgba(7, 13, 28, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .phase-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 220px;
+      flex-wrap: wrap;
+    }
+
+    .phase-chip {
+      flex: 1;
+      min-width: 96px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.88);
+      color: var(--text-soft);
+      border: 1px solid transparent;
+      transition: all 0.22s ease;
+    }
+
+    .phase-chip.active {
+      background: rgba(34, 211, 238, 0.22);
+      color: #67e8f9;
+      border-color: #22d3ee;
+    }
+
+    .phase-chip.done {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    /* ==========================================================================
+       6. STAGE 1 STRICTLY-BOUNDED DUAL DNA SEQUENCE VIEWER & ENZYME CARDS
+       ========================================================================== */
+    .seq-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .seq-box-wrapper {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      background: var(--bg-inner);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 12px;
+    }
+
+    .seq-box-wrapper:last-child { margin-bottom: 0; }
+
+    .seq-box-wrapper::-webkit-scrollbar { height: 9px; }
+    .seq-box-wrapper::-webkit-scrollbar-track { background: #070d1c; border-radius: 999px; }
+    .seq-box-wrapper::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+    .seq-strip {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      white-space: nowrap;
+      padding: 24px 6px 18px;
+    }
+
+    .bp-col {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      width: 16px;
+      position: relative;
+      padding: 3px 0;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .bp-col.reg-goi {
+      background: rgba(20, 184, 166, 0.24);
+      border-top: 2px solid rgba(45, 212, 191, 0.85);
+      border-bottom: 2px solid rgba(45, 212, 191, 0.85);
+    }
+
+    .bp-col.reg-ins {
+      background: rgba(168, 85, 247, 0.22);
+      border-top: 2px solid rgba(168, 85, 247, 0.82);
+      border-bottom: 2px solid rgba(168, 85, 247, 0.82);
+    }
+
+    .bp-col.reg-ab {
+      background: rgba(34, 197, 94, 0.22);
+      border-top: 2px solid rgba(34, 197, 94, 0.82);
+      border-bottom: 2px solid rgba(34, 197, 94, 0.82);
+    }
+
+    .bp-top { color: #f8fafc; font-weight: 700; font-size: 13px; line-height: 1.25; }
+    .bp-bond { color: #475569; font-size: 12px; line-height: 0.72; }
+    .bp-bot { color: #cbd5e1; font-weight: 600; font-size: 13px; line-height: 1.25; }
+
+    .site-tag {
+      position: absolute;
+      top: -23px;
+      left: 0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #04101d;
+      white-space: nowrap;
+      z-index: 4;
+      line-height: 1.25;
+    }
+
+    .cut-top {
+      position: absolute;
+      top: -12px;
+      right: -4px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .cut-bot {
+      position: absolute;
+      bottom: -14px;
+      right: -4px;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .re-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .re-card {
+      background: var(--bg-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 0.16s ease;
+      text-align: left;
+      width: 100%;
+      color: var(--text-main);
+    }
+
+    .re-card:hover {
+      background: #192844;
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+
+    .re-card.selected {
+      background: #172742;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+    }
+
+    .re-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .re-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .re-name { font-size: 15px; font-weight: 800; }
+
+    .re-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .re-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.5px solid #64748b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #04101d;
+      flex-shrink: 0;
+    }
+
+    .color-key-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .color-key-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .color-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       7. STAGE 2 DUAL-END 2D STICKY END BASE-PAIRING VIEW
+       ========================================================================== */
+    .dual-diagram-row {
+      display: inline-flex;
+      align-items: stretch;
+      gap: 0;
+      min-width: max-content;
+    }
+
+    .dna-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      background: rgba(22, 32, 51, 0.9);
+      text-align: center;
+    }
+
+    .dna-block-title {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+
+    .dna-block-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .junction-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      margin: 0 6px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1.5px dashed rgba(148, 163, 184, 0.45);
+    }
+
+    .junction-box.match-ok {
+      border-color: rgba(16, 185, 129, 0.75);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .junction-box.match-fail {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .junction-status {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      white-space: nowrap;
+    }
+
+    .junction-status.ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid #10b981; }
+    .junction-status.fail { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+
+    .bp-align-grid {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: 2px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.25;
+      align-items: center;
+      text-align: center;
+    }
+
+    .bp-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 15px;
+    }
+
+    .bp-cell .top-b,
+    .bp-cell .bot-b {
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bp-cell .mid-b {
+      height: 16px;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .goi-cut-alert {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      margin: 0 6px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1.5px solid #f43f5e;
+      color: #fda4af;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       8. STAGE 3 STACKED PROPORTION BAR, PLASMID COLOR KEY & SYMBOL LEGEND
+       ========================================================================== */
+    .stacked-bar-wrap {
+      width: 100%;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1.5px solid var(--border-strong);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 10px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .stacked-seg {
+      height: 100%;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .stacked-seg-uncut {
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #22c55e, #f59e0b);
+    }
+
+    .prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .prop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .prop-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .prop-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .prop-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+      line-height: 1.2;
+    }
+
+    .prop-stat {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .symbol-legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .symbol-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .sym-icon-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 13, 28, 0.94);
+      border: 2.5px solid;
+      font-size: 15px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       9. STAGE 4 CLEAN NUMBERED AGAR PLATES, COLONY INSPECTOR & HKDSE VERDICT
+       ========================================================================== */
+    .plates-pair-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    .plate-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .petri-wrap {
+      width: 235px;
+      height: 235px;
+      max-width: 100%;
+      margin: 8px auto 2px;
+    }
+
+    .colony-btn { cursor: pointer; }
+    .colony-btn:hover .colony-circle { filter: brightness(1.12); }
+
+    .inspector-box {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 13px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 11px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .inspector-row {
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .inspector-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .inspector-lbl {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 2px;
+    }
+
+    .verdict-card {
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      border: 1.5px solid var(--border);
+    }
+
+    .verdict-gold { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.6); }
+    .verdict-silver { background: rgba(249, 115, 22, 0.12); border-color: rgba(249, 115, 22, 0.6); }
+    .verdict-fail { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.6); }
+
+    .hkdse-list {
+      margin-top: 9px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .hkdse-list li { margin-bottom: 5px; }
+
+    /* Non-blocking Toast (NO alert/confirm) */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #0f172a;
+      border: 1.5px solid #22d3ee;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       10. RESPONSIVE BREAKPOINTS (iPad, Tablet, Mobile, Google Sites iframe)
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .viewport-shell,
+      .viewport-shell.stage3-tall {
+        height: 410px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .plates-pair-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .viewport-shell,
+      .viewport-shell.stage3-tall,
+      .viewport-shell.stage4-compact {
+        height: 345px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+            <path d="M4 6c4 0 4 12 8 12s4-12 8-12" />
+            <path d="M4 18c4 0 4-12 8-12s4 12 8 12" stroke="#a7f3d0" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="hdrTitle">Recombinant DNA Technology Lab</h1>
+          <p id="hdrSub">HKDSE Biology — Cloning GOI (Insulin gene) into Plasmid Vector</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language toggle">
+          <button class="lang-btn active" id="btnLangEn" onclick="setLanguage('en')">EN</button>
+          <button class="lang-btn" id="btnLangZh" onclick="setLanguage('zh')">繁中</button>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnResetTop" onclick="resetExperiment()">↺ Reset Lab</button>
+      </div>
+    </header>
+
+    <!-- 4-STAGE PROGRESS STEPPER -->
+    <nav class="stepper" id="stepperNav" aria-label="Lab Workflow"></nav>
+
+    <!-- MAIN TWO-COLUMN WORKSPACE -->
+    <div class="main-grid">
+      <!-- LEFT COLUMN: Microcentrifuge Tube Banner + 3D Viewport + Bounded Stage Panel -->
+      <div class="left-column">
+        <div id="tubeBannerMount"></div>
+
+        <section class="viewport-shell" id="viewportShell" aria-label="Interactive 3D Molecular Viewport">
+          <div class="viewport-hud-top">
+            <span class="hud-pill" id="viewportBadge">🔬 Zoomed Molecular View — Drag to Orbit · Scroll to Zoom</span>
+            <div class="cam-controls">
+              <button class="cam-btn" onclick="zoomCamera(-1.2)" title="Zoom In">＋</button>
+              <button class="cam-btn" onclick="zoomCamera(1.2)" title="Zoom Out">－</button>
+              <button class="cam-btn" id="btnCamReset" onclick="resetCamera()">⟲ Reset View</button>
+            </div>
+          </div>
+
+          <div id="threeMount"></div>
+          <div id="labelLayer"></div>
+          <div class="viewport-hud-bottom" id="viewportHudBottom"></div>
+        </section>
+
+        <!-- Stage 1: Dual DNA Sequence Viewer | Stage 2: Dual-End 2D Sticky End View | Stage 4: Dual Agar Plates -->
+        <div id="leftLowerMount"></div>
+      </div>
+
+      <!-- RIGHT COLUMN: Controls, Outcome Color Key & Proportion Bar, Symbol Legend, Colony Inspector & Reflection -->
+      <aside class="right-column" id="rightColumnMount"></aside>
+    </div>
+  </div>
+
+  <div id="toastEl" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       1. BILINGUAL DICTIONARY (EN / 繁中 — STRICT HKDSE TERMINOLOGY ONLY)
+       ========================================================================== */
+    const I18N = {
+      en: {
+        hdrTitle: "Recombinant DNA Technology Lab",
+        hdrSub: "HKDSE Biology — Cloning GOI (Insulin gene) into Plasmid Vector",
+        resetBtn: "↺ Reset Lab",
+        camReset: "⟲ Reset View",
+        viewportHint: "🔬 Zoomed Molecular View — Drag to Orbit · Scroll to Zoom",
+        steps: [
+          "1. Select Enzymes",
+          "2. Cut DNA (37°C)",
+          "3. Ligation (16°C)",
+          "4. Transform & Plate"
+        ],
+        maxReToast: "Select at most 2 restriction enzymes (1 for single cut, or 2 for double cut).",
+
+        // Molecular Region Labels (Strict HKDSE terms)
+        lblPlasmid: "Plasmid Vector (pBio-DSE1)",
+        lblInsertionSite: "Insertion site",
+        lblAbGene: "Antibiotic resistance gene",
+        lblAbDisrupted: "Antibiotic resistance gene (Disrupted)",
+        lblOtherGene: "Other important gene for plasmid",
+        lblBackbone: "Plasmid backbone",
+        lblGoiFull: "GOI (Insulin gene) →",
+        lblGoiShort: "GOI (Insulin gene)",
+        lblStickyEnd: "Sticky end",
+        lblUncutPlasmid: "Uncut plasmid",
+        lblCutPlasmid: "Cut open plasmid",
+        lblLigase: "DNA Ligase",
+
+        // Microcentrifuge Tube Indicator
+        tubeNames: {
+          1: "Reaction Setup Tube",
+          2: "Restriction Digestion Tube",
+          3: "DNA Ligation Tube",
+          4: "Heat-Shock Transformation Tube"
+        },
+        tubeTemp: {
+          1: "Room Temp",
+          2: "37°C Incubation",
+          3: "16°C Ligation",
+          4: "42°C Heat Shock"
+        },
+        tubeZoomHint: "▼ Zoomed 3D molecular view inside tube",
+
+        // Stage 1
+        reTitle: "Restriction Enzyme Selector (1 or 2)",
+        reCount: (n) => `${n} / 2 Selected`,
+        reOverhangLbl: "Sticky overhang",
+        selectPrompt: "Select 1 or 2 restriction enzymes above. Inspect the glowing cut sites on both the 3D models and the DNA sequences below before starting digestion.",
+        btnDigest: "Add RE & Incubate (37°C) →",
+        seqViewerTitle: "Dual DNA Sequence Viewer",
+        seqScrollHint: "Scroll horizontally →",
+        seqGoiTitle: "GOI (Insulin gene) DNA Fragment",
+        seqGoiHint: "Teal region = GOI (Insulin gene) →",
+        seqPlasmidTitle: "Plasmid Insertion site & Antibiotic resistance gene",
+        seqPlasmidHint: "Purple = Insertion site · Green = Antibiotic resistance gene",
+        plasmidKeyTitle: "Plasmid Color Key",
+
+        // Stage 2
+        phases: [
+          "1. Enzymes Approach",
+          "2. Clamp & Cut",
+          "3. DNA Splits",
+          "4. Sticky Ends Exposed"
+        ],
+        replayCut: "↻ Replay Cut Animation",
+        stage2RightTitle: "Restriction Digestion (37°C)",
+        stage2RightDesc: "Restriction enzymes recognize specific base sequences and make staggered cuts, leaving single-stranded Sticky ends. About 15% of plasmids remain uncut in their original multi-color form.",
+        stage2LegendTitle: "Molecules Inside Tube",
+        btnLigate: "Add DNA Ligase & Incubate (16°C) →",
+        btnBack1: "← Change Enzymes",
+
+        // Stage 2 Dual-End 2D Sticky End Base-Pairing View
+        dualTitle: "2D Sticky End Base-Pairing View (Both Plasmid Ends × GOI Fragment)",
+        dualSub: "Compare how BOTH the Plasmid Left End and Plasmid Right End align with BOTH ends of the GOI (Insulin gene) fragment.",
+        plasmidLeftLbl: "Plasmid Left End",
+        plasmidRightLbl: "Plasmid Right End",
+        goiCenterLbl: "GOI (Insulin gene) →",
+        goiPart1Lbl: "GOI Half 1",
+        goiPart2Lbl: "GOI Half 2",
+        cutInsideGoiLbl: "✂ Cut inside GOI",
+        matchOk: "✓ Match",
+        matchFail: "✕ No Match",
+        uncutEndLbl: "Uncut end",
+        noStickyLbl: "No sticky end",
+        sameStickyNote: "Single-cut observation: Both ends share the SAME sticky end — GOI can ligate forwards (→) OR backwards (←), and the plasmid ends can also match each other (self-ligation)!",
+        doubleStickyNote: "Double-cut observation: Left and Right junctions use TWO DIFFERENT sticky ends — GOI can ONLY insert in the forward direction (→), and the plasmid cannot self-ligate!",
+        brokenGoiNote: "Warning: HindIII cuts directly inside GOI (Insulin gene), breaking the gene into two non-functional halves!",
+        brokenAbNote: "Warning: PstI cuts inside the Antibiotic resistance gene on the plasmid, disrupting bacterial survival on the antibiotic plate!",
+        mismatchNote: "At least one end does not have a matching sticky end — GOI cannot close with the plasmid to form a recombinant plasmid.",
+
+        // Stage 3
+        play: "▶ Resume",
+        pause: "⏸ Pause",
+        speedLbl: "Speed",
+        restart: "↻ Replay",
+        propCardTitle: "Live Plasmid Color Key & Proportions",
+        propCircularized: (done, tot) => `${done} / ${tot} Closed`,
+        spFwd: "Correct Recombinant (GOI →)",
+        spFwdSub: "Emerald ring + bright mint GOI fragment →",
+        spRev: "Reversed Recombinant (GOI ←)",
+        spRevSub: "Orange ring + bright yellow GOI fragment ←",
+        spSelf: "Self-Ligated Plasmid (Empty)",
+        spSelfSub: "Solid magenta ring — no GOI fragment",
+        spBroken: "Disrupted / Damaged Plasmid",
+        spBrokenSub: "Crimson red ring — broken gene",
+        spUncut: "Uncut Plasmid (~15% original)",
+        spUncutSub: "Original multi-color plasmid (no GOI)",
+        symLegendTitle: "Animation Symbols Legend",
+        symFwd: "Correct Recombinant Plasmid (Forward GOI →)",
+        symRev: "Reversed GOI Orientation (←)",
+        symSelf: "Self-Ligated Plasmid (Empty vector)",
+        symNoMatch: "Sticky Ends Do Not Match (Bounce Off)",
+        symBroken: "Damaged Gene / Failed Ligation",
+        symLigaseNote: "Globular bilobed enzyme (seals matching sticky ends)",
+        btnTransform: "Transform into Bacteria (42°C Heat Shock) →",
+        btnBack2: "← Back to Digestion",
+
+        // Stage 4
+        replayHeatShock: "↻ Replay Heat Shock",
+        heatShockTitle: "42°C Heat-Shock Transformation into E. coli",
+        lblTransformed: "Transformed E. coli",
+        lblUntransformed: "Untransformed (Bounced off)",
+        plateCtrlTitle: "Control Plate (No Antibiotic)",
+        plateCtrlSub: "Both transformed & untransformed E. coli grow freely",
+        plateAmpTitle: "Antibiotic Selection Plate (With Antibiotic)",
+        plateAmpSub: "Only bacteria with an intact Antibiotic resistance gene survive. Click any numbered colony!",
+        zeroColonies: "0 Colonies Survived (Antibiotic resistance gene disrupted!)",
+        inspectorTitle: "Colony Inspector",
+        inspectorPrompt: "Click any numbered colony (1, 2, 3...) on the Antibiotic Selection Plate to inspect its plasmid.",
+        lblColonyNum: (n) => `Colony #${n}`,
+        lblPlasmidType: "Plasmid Inside Colony",
+        lblGoiStatus: "GOI (Insulin gene) Presence & Direction",
+        lblWhySurvived: "Why It Survived on Antibiotic Plate",
+        lblInsulinProd: "Produces Functional Human Insulin?",
+        whySurvivedText: "Carries an intact Antibiotic resistance gene on its plasmid.",
+        goiFwd: "Present & Correct Direction (→)",
+        goiRev: "Present but Reversed Direction (←)",
+        goiBroken: "Broken (Cut inside GOI by HindIII)",
+        goiAbsent: "Absent (Empty plasmid — no GOI)",
+        insYes: "YES — Produces functional human insulin!",
+        insNoRev: "NO — GOI is inserted backwards (←), cannot express insulin.",
+        insNoEmpty: "NO — Empty plasmid does not carry GOI (Insulin gene).",
+        insNoBroken: "NO — GOI (Insulin gene) was cut in half and is non-functional.",
+        btnTryAnother: "↺ Try Another Enzyme Strategy"
+      },
+      zh: {
+        hdrTitle: "重組 DNA 技術虛擬實驗室",
+        hdrSub: "HKDSE 生物科 — 將目標基因 GOI (胰島素基因) 接入質粒載體",
+        resetBtn: "↺ 重設實驗",
+        camReset: "⟲ 重設視角",
+        viewportHint: "🔬 管內分子 3D 放大視窗 — 拖曳旋轉 · 滾輪縮放",
+        steps: [
+          "1. 選擇限制酶",
+          "2. 切割 DNA (37°C)",
+          "3. DNA 連接 (16°C)",
+          "4. 轉化與篩選"
+        ],
+        maxReToast: "最多只能選擇 2 種限制酶（單酶切選 1 種，雙酶切選 2 種）。",
+
+        lblPlasmid: "質粒載體 (pBio-DSE1)",
+        lblInsertionSite: "插入位點",
+        lblAbGene: "抗生素抗性基因",
+        lblAbDisrupted: "抗生素抗性基因（已破壞）",
+        lblOtherGene: "質粒其他重要基因",
+        lblBackbone: "質粒主鏈",
+        lblGoiFull: "目標基因 GOI (胰島素基因) →",
+        lblGoiShort: "目標基因 GOI (胰島素基因)",
+        lblStickyEnd: "黏性末端",
+        lblUncutPlasmid: "未切割質粒",
+        lblCutPlasmid: "切開的質粒",
+        lblLigase: "DNA 連接酶",
+
+        tubeNames: {
+          1: "反應配置離心管",
+          2: "限制酶切割離心管",
+          3: "DNA 連接反應離心管",
+          4: "熱休克轉化離心管"
+        },
+        tubeTemp: {
+          1: "室溫配置",
+          2: "37°C 溫育切割",
+          3: "16°C 連接溫育",
+          4: "42°C 熱休克"
+        },
+        tubeZoomHint: "▼ 下方為離心管內 3D 分子放大視窗",
+
+        reTitle: "限制酶選擇器 (選 1 或 2 種)",
+        reCount: (n) => `已選 ${n} / 2 種`,
+        reOverhangLbl: "黏性突出鹼基",
+        selectPrompt: "請點擊上方 1 或 2 種限制酶，自行觀察左側 3D 模型及下方 DNA 序列中亮起的切點位置，再開始切割。",
+        btnDigest: "加入限制酶並溫育 (37°C) →",
+        seqViewerTitle: "雙 DNA 鹼基序列檢視器",
+        seqScrollHint: "左右捲動檢視 →",
+        seqGoiTitle: "目標基因 GOI (胰島素基因) DNA 片段",
+        seqGoiHint: "藍綠色區域 ＝ 目標基因 GOI (胰島素基因) →",
+        seqPlasmidTitle: "質粒插入位點及抗生素抗性基因序列",
+        seqPlasmidHint: "紫色 ＝ 插入位點 · 綠色 ＝ 抗生素抗性基因",
+        plasmidKeyTitle: "質粒原本顏色圖例",
+
+        phases: [
+          "1. 限制酶靠近",
+          "2. 結合與切割",
+          "3. DNA 分離",
+          "4. 呈現黏性末端"
+        ],
+        replayCut: "↻ 重播 3D 切割動畫",
+        stage2RightTitle: "限制酶切割 (37°C)",
+        stage2RightDesc: "限制酶識別特定鹼基序列並進行交錯切割，露出單鏈的「黏性末端」。試管內約 15% 質粒會保持未切割狀態（維持原本多色外觀）。",
+        stage2LegendTitle: "試管內分子圖例",
+        btnLigate: "加入 DNA 連接酶並溫育 (16°C) →",
+        btnBack1: "← 更改限制酶",
+
+        dualTitle: "2D 黏性末端鹼基配對圖（質粒兩端 × 目標基因 GOI 兩端）",
+        dualSub: "觀察切開後的「質粒左端」與「質粒右端」如何同時與「目標基因 GOI (胰島素基因)」兩端對齊配對。",
+        plasmidLeftLbl: "質粒左端",
+        plasmidRightLbl: "質粒右端",
+        goiCenterLbl: "目標基因 GOI (胰島素基因) →",
+        goiPart1Lbl: "GOI 前半段",
+        goiPart2Lbl: "GOI 後半段",
+        cutInsideGoiLbl: "✂ 於 GOI 內部切斷",
+        matchOk: "✓ 配對",
+        matchFail: "✕ 不配對",
+        uncutEndLbl: "未切割末端",
+        noStickyLbl: "沒有黏性末端",
+        sameStickyNote: "單酶切觀察：兩端接口的黏性末端完全相同 — GOI 可正向 (→) 或倒轉 (←) 插入，而且質粒兩端亦會互相配對自連！",
+        doubleStickyNote: "雙酶切觀察：左右接口使用兩種不同的黏性末端 — GOI 只能以正向 (→) 插入，且質粒無法自連！",
+        brokenGoiNote: "警告：HindIII 直接於目標基因 GOI (胰島素基因) 內部切斷，令基因斷成無功能的兩截！",
+        brokenAbNote: "警告：PstI 切開了質粒上的「抗生素抗性基因」，令轉化細菌無法在含抗生素培養皿存活！",
+        mismatchNote: "至少有一端缺乏可配對的黏性末端 — 目標基因 GOI 無法與質粒連接成環狀重組質粒。",
+
+        play: "▶ 繼續",
+        pause: "⏸ 暫停",
+        speedLbl: "速度",
+        restart: "↻ 重播",
+        propCardTitle: "即時質粒顏色圖例與比例統計",
+        propCircularized: (done, tot) => `${done} / ${tot} 已閉合`,
+        spFwd: "正確重組質粒 (GOI →)",
+        spFwdSub: "翠綠色環 ＋ 亮薄荷綠 GOI 片段 →",
+        spRev: "倒轉重組質粒 (GOI ←)",
+        spRevSub: "橙色環 ＋ 亮黃色 GOI 片段 ←",
+        spSelf: "自連空質粒（無 GOI）",
+        spSelfSub: "純洋紅色環 — 不含 GOI 片段",
+        spBroken: "受破壞 / 受損質粒",
+        spBrokenSub: "深紅色環 — 基因已斷裂",
+        spUncut: "未切割質粒（約 15% 原色）",
+        spUncutSub: "保留原本多色外觀（不含 GOI）",
+        symLegendTitle: "動畫符號圖例",
+        symFwd: "正確重組質粒（正向 GOI →）",
+        symRev: "GOI 方向倒轉（←）",
+        symSelf: "自連空質粒（無插入片段）",
+        symNoMatch: "黏性末端不配對（撞擊彈開）",
+        symBroken: "基因受損 / 連接失敗",
+        symLigaseNote: "球狀雙葉形酶分子（負責接合配對黏性末端）",
+        btnTransform: "轉化至細菌內 (42°C 熱休克) →",
+        btnBack2: "← 返回切割步驟",
+
+        replayHeatShock: "↻ 重播熱休克動畫",
+        heatShockTitle: "42°C 熱休克轉化至大腸桿菌",
+        lblTransformed: "已轉化大腸桿菌",
+        lblUntransformed: "未轉化（質粒彈開）",
+        plateCtrlTitle: "對照培養皿（不含抗生素）",
+        plateCtrlSub: "已轉化及未轉化的大腸桿菌皆可自由生長",
+        plateAmpTitle: "抗生素篩選培養皿（含抗生素）",
+        plateAmpSub: "僅具完整「抗生素抗性基因」的細菌存活。點擊編號菌落檢查！",
+        zeroColonies: "0 個菌落存活（抗生素抗性基因已被破壞！）",
+        inspectorTitle: "菌落檢查器",
+        inspectorPrompt: "點擊「抗生素篩選培養皿」上任何編號菌落 (1, 2, 3...) 檢視其質粒。",
+        lblColonyNum: (n) => `菌落 #${n}`,
+        lblPlasmidType: "菌落內質粒類型",
+        lblGoiStatus: "目標基因 GOI (胰島素基因) 存在與方向",
+        lblWhySurvived: "為何能於抗生素培養皿存活",
+        lblInsulinProd: "能否生產功能性人類胰島素？",
+        whySurvivedText: "質粒上帶有完整的「抗生素抗性基因」，賦予細菌抗生素抗性。",
+        goiFwd: "存在且方向正確 (→)",
+        goiRev: "存在但方向倒轉 (←)",
+        goiBroken: "受破壞（被 HindIII 從中間切斷）",
+        goiAbsent: "缺乏（空質粒載體 — 不含 GOI）",
+        insYes: "可以 — 成功表達功能性人類胰島素！",
+        insNoRev: "不能 — 目標基因 GOI 方向倒轉 (←)，無法正確表達。",
+        insNoEmpty: "不能 — 空質粒不含目標基因 GOI (胰島素基因)。",
+        insNoBroken: "不能 — 目標基因 GOI 已被切斷成兩截，喪失功能。",
+        btnTryAnother: "↺ 嘗試其他限制酶策略"
+      }
+    };
+
+    /* ==========================================================================
+       2. MOLECULAR DATA MODEL (5 EXACT RESTRICTION ENZYMES + COLOR SYSTEMS)
+       ========================================================================== */
+    const COMP = { A: "T", T: "A", C: "G", G: "C" };
+
+    // Original Multi-Color Plasmid Palette (Stages 1, 2, & Uncut Plasmids in Stages 3 & 4)
+    const PLASMID_COLORS = {
+      backbone: 0x38bdf8,    // Cyan (#38bdf8)
+      insertion: 0xa855f7,   // Purple (#a855f7) -> 100°–182°
+      antibiotic: 0x22c55e,  // Green (#22c55e) -> 220°–310°
+      otherGene: 0xf59e0b,   // Amber (#f59e0b) -> 8°–68°
+      goi: 0x14b8a6,         // Bright Teal/Cyan-Emerald (#14b8a6)
+      goiLight: 0x2dd4bf,
+      goldArrow: 0xfbbf24
+    };
+
+    // Stage 3 & Stage 4 Outcome-Based Plasmid Colors
+    const OUTCOME_COLORS = {
+      fwd:    { ring: 0x10b981, goi: 0x6ee7b7, arrow: 0xa7f3d0, cssRing: "#10b981", cssGoi: "#6ee7b7" },
+      rev:    { ring: 0xf97316, goi: 0xfde047, arrow: 0xfef08a, cssRing: "#f97316", cssGoi: "#fde047" },
+      self:   { ring: 0xc026d3, goi: 0xc026d3, arrow: 0xffffff, cssRing: "#c026d3", cssGoi: "#e879f9" },
+      broken: { ring: 0xef4444, goi: 0xfca5a5, arrow: 0xfecaca, cssRing: "#ef4444", cssGoi: "#fca5a5" },
+      uncut:  { ring: 0x38bdf8, goi: 0xa855f7, arrow: 0xffffff, cssRing: "#38bdf8", cssGoi: "#a855f7" }
+    };
+
+    // 5 Restriction Enzymes with authentic nested flank layout:
+    // - EcoRI alone -> cuts both GOI flanks -> single-cut 50% fwd / 50% rev + self-ligation
+    // - BamHI alone -> cuts both GOI flanks -> single-cut 50% fwd / 50% rev + self-ligation
+    // - EcoRI + BamHI -> trims Left flank at EcoRI (inner) & Right flank at BamHI (inner) -> OPTIMAL DOUBLE DIGESTION!
+    // - HindIII -> cuts INSIDE GOI coding region + Insertion site -> breaks GOI!
+    // - PstI -> cuts both GOI flanks + INSIDE Antibiotic resistance gene -> destroys resistance!
+    // - SalI -> cuts Insertion site ONLY, 0 sites on GOI -> GOI cannot insert!
+    const ENZYMES = {
+      EcoRI: {
+        id: "EcoRI",
+        name: "EcoRI",
+        color: "#38bdf8",
+        hex: 0x38bdf8,
+        seq: "GAATTC",
+        cutTop: 1, // G|AATTC
+        cutBot: 5, // CTTAA|G
+        displayCut: "G|AATTC",
+        overhang: "AATT",
+        plasmidDeg: 114,
+        plasmidRegion: "insertion",
+        plasmidSeqIdx: 6,
+        goiSites: [
+          { bp: 220, region: "left", seqIdx: 21 },
+          { bp: 1200, region: "right", seqIdx: 68 }
+        ]
+      },
+      BamHI: {
+        id: "BamHI",
+        name: "BamHI",
+        color: "#fb923c",
+        hex: 0xfb923c,
+        seq: "GGATCC",
+        cutTop: 1, // G|GATCC
+        cutBot: 5, // CCTAG|G
+        displayCut: "G|GATCC",
+        overhang: "GATC",
+        plasmidDeg: 170,
+        plasmidRegion: "insertion",
+        plasmidSeqIdx: 30,
+        goiSites: [
+          { bp: 130, region: "left", seqIdx: 12 },
+          { bp: 1080, region: "right", seqIdx: 59 }
+        ]
+      },
+      HindIII: {
+        id: "HindIII",
+        name: "HindIII",
+        color: "#f43f5e",
+        hex: 0xf43f5e,
+        seq: "AAGCTT",
+        cutTop: 1, // A|AGCTT
+        cutBot: 5, // TTCGA|A
+        displayCut: "A|AGCTT",
+        overhang: "AGCT",
+        plasmidDeg: 142,
+        plasmidRegion: "insertion",
+        plasmidSeqIdx: 14,
+        goiSites: [
+          { bp: 630, region: "goi", seqIdx: 40 }
+        ]
+      },
+      PstI: {
+        id: "PstI",
+        name: "PstI",
+        color: "#a855f7",
+        hex: 0xa855f7,
+        seq: "CTGCAG",
+        cutTop: 5, // CTGCA|G
+        cutBot: 1, // G|ACGTC
+        displayCut: "CTGCA|G",
+        overhang: "TGCA",
+        plasmidDeg: 265,
+        plasmidRegion: "antibiotic",
+        plasmidSeqIdx: 57,
+        goiSites: [
+          { bp: 60, region: "left", seqIdx: 3 },
+          { bp: 1310, region: "right", seqIdx: 77 }
+        ]
+      },
+      SalI: {
+        id: "SalI",
+        name: "SalI",
+        color: "#eab308",
+        hex: 0xeab308,
+        seq: "GTCGAC",
+        cutTop: 1, // G|TCGAC
+        cutBot: 5, // CAGCT|G
+        displayCut: "G|TCGAC",
+        overhang: "TCGA",
+        plasmidDeg: 156,
+        plasmidRegion: "insertion",
+        plasmidSeqIdx: 22,
+        goiSites: [] // 0 sites on GOI fragment
+      }
+    };
+
+    const ENZYME_ORDER = ["EcoRI", "BamHI", "HindIII", "PstI", "SalI"];
+
+    // Verified 86 bp GOI Fragment dsDNA sequence (Zero unintended sites; SalI absent!)
+    const GOI_SEQ = "ACGCTGCAGTCAGGATCCTACGAATTCCAGATGGCCCTGAAAGCTTGTCTGGCTAACCGGGATCCTACGAATTCACACTGCAGGTC";
+    const GOI_CODING_START = 30;
+    const GOI_CODING_END = 55;
+
+    // Verified 73 bp Plasmid dsDNA sequence: Insertion site (3..38) + Antibiotic resistance gene (47..72)
+    const PLASMID_SEQ = "GCATACGAATTCCGAAGCTTTAGTCGACACGGATCCCGATCATGCTAATGAGTATTCCTGCAGCAACATTTCG";
+    const PLASMID_INS_START = 3;
+    const PLASMID_INS_END = 38;
+    const PLASMID_AB_START = 47;
+    const PLASMID_AB_END = 72;
+
+    // Stage 3 Compact Circular Symbol Definitions
+    const SYMBOLS = {
+      fwd:     { ch: "✓", color: "#10b981", key: "symFwd" },
+      rev:     { ch: "⇄", color: "#f97316", key: "symRev" },
+      self:    { ch: "↺", color: "#c026d3", key: "symSelf" },
+      noMatch: { ch: "!", color: "#f59e0b", key: "symNoMatch" },
+      broken:  { ch: "✕", color: "#ef4444", key: "symBroken" }
+    };
+
+    /* ==========================================================================
+       3. DYNAMIC STRATEGY ANALYZER (HANDLES ALL 15 SINGLE & DOUBLE COMBINATIONS)
+       ========================================================================== */
+    function analyzeStrategy(reIds) {
+      const has = (id) => reIds.includes(id);
+      const cutsGoiInside = has("HindIII");
+      const cutsAbGene = has("PstI");
+
+      // Collect & sort all GOI cuts from left to right
+      const goiCuts = [];
+      reIds.forEach((id) => {
+        ENZYMES[id].goiSites.forEach((s) => {
+          goiCuts.push({ enzyme: id, bp: s.bp, region: s.region });
+        });
+      });
+      goiCuts.sort((a, b) => a.bp - b.bp);
+
+      const leftCuts = goiCuts.filter((c) => c.region === "left");
+      const rightCuts = goiCuts.filter((c) => c.region === "right");
+      // The innermost cut closest to the GOI coding region on each flank defines the released GOI fragment's sticky ends
+      const goiLeftCut = leftCuts.length ? leftCuts[leftCuts.length - 1] : null;
+      const goiRightCut = rightCuts.length ? rightCuts[0] : null;
+
+      // Collect & sort Plasmid cuts clockwise
+      const plasmidCuts = reIds
+        .map((id) => ({ enzyme: id, deg: ENZYMES[id].plasmidDeg, region: ENZYMES[id].plasmidRegion }))
+        .sort((a, b) => a.deg - b.deg);
+
+      let plasmidLeftEnz = null;
+      let plasmidRightEnz = null;
+      let plasmidLeftRegion = "insertion";
+      let plasmidRightRegion = "insertion";
+
+      if (plasmidCuts.length === 1) {
+        plasmidLeftEnz = plasmidCuts[0].enzyme;
+        plasmidRightEnz = plasmidCuts[0].enzyme;
+        plasmidLeftRegion = plasmidCuts[0].region;
+        plasmidRightRegion = plasmidCuts[0].region;
+      } else if (plasmidCuts.length === 2) {
+        plasmidLeftEnz = plasmidCuts[0].enzyme;
+        plasmidRightEnz = plasmidCuts[1].enzyme;
+        plasmidLeftRegion = plasmidCuts[0].region;
+        plasmidRightRegion = plasmidCuts[1].region;
+      }
+
+      const plasmidSplitTwo = cutsAbGene && plasmidCuts.some((c) => c.region === "insertion");
+      const plasmidCanSelfLigate = !plasmidSplitTwo && plasmidLeftEnz !== null && plasmidLeftEnz === plasmidRightEnz;
+
+      const goiLeftEnz = goiLeftCut ? goiLeftCut.enzyme : null;
+      const goiRightEnz = goiRightCut ? goiRightCut.enzyme : null;
+
+      const leftMatch = !!(plasmidLeftEnz && goiLeftEnz && plasmidLeftEnz === goiLeftEnz);
+      const rightMatch = !!(plasmidRightEnz && goiRightEnz && plasmidRightEnz === goiRightEnz);
+
+      let mode = "no_match";
+      if (cutsAbGene) {
+        mode = "broken_ab"; // PstI cuts Antibiotic resistance gene
+      } else if (cutsGoiInside) {
+        mode = "broken_goi"; // HindIII cuts inside GOI (Insulin gene)
+      } else if (!goiLeftEnz && !goiRightEnz) {
+        mode = "goi_uncut"; // SalI alone (0 sites on GOI)
+      } else if (leftMatch && rightMatch) {
+        if (plasmidLeftEnz !== plasmidRightEnz) {
+          mode = "optimal_double"; // EcoRI + BamHI!
+        } else {
+          mode = "single_cut_50_50"; // EcoRI alone OR BamHI alone!
+        }
+      } else if (leftMatch || rightMatch) {
+        mode = "one_end_mismatch"; // EcoRI + SalI, BamHI + SalI
+      }
+
+      return {
+        reIds,
+        cutsGoiInside,
+        cutsAbGene,
+        goiCuts,
+        plasmidCuts,
+        plasmidSplitTwo,
+        plasmidLeftEnz,
+        plasmidRightEnz,
+        plasmidLeftRegion,
+        plasmidRightRegion,
+        plasmidCanSelfLigate,
+        goiLeftEnz,
+        goiRightEnz,
+        leftMatch,
+        rightMatch,
+        mode
+      };
+    }
+
+    /* ==========================================================================
+       4. APPLICATION STATE
+       ========================================================================== */
+    const state = {
+      lang: "en",
+      stage: 1,
+      maxStage: 1,
+      selectedREs: [],
+      digestTime: 0,
+      digestPhase: 0,
+      digestDone: false,
+      ligRunning: true,
+      ligSpeed: 1,
+      ligTotalPlasmids: 14,
+      ligTally: { fwd: 0, rev: 0, self: 0, broken: 0, uncut: 0 },
+      selectedColonyId: null,
+      colonies: [],
+      heatShockTime: 0
+    };
+
+    function t(k) { return I18N[state.lang][k]; }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toastEl");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    /* ==========================================================================
+       5. MINIATURE SVG PLASMID ICONS (MATCHING 3D OUTCOME MODELS EXACTLY!)
+       ========================================================================== */
+    function buildOutcomePlasmidSVG(kind, size = 34) {
+      if (kind === "fwd") {
+        // Emerald ring (#10b981) + thicker bright Neon Mint-Lime GOI arc (#6ee7b7) + 2 white seam rings + forward arrow (→)
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="flex-shrink:0;" aria-hidden="true">
+            <circle cx="20" cy="20" r="13" fill="none" stroke="#10b981" stroke-width="4.2" />
+            <path d="M 10.8 10.8 A 13 13 0 0 1 29.2 10.8" fill="none" stroke="#6ee7b7" stroke-width="6.2" stroke-linecap="butt" />
+            <circle cx="10.8" cy="10.8" r="2.3" fill="#ffffff" />
+            <circle cx="29.2" cy="10.8" r="2.3" fill="#ffffff" />
+            <polygon points="24,7 19,4.2 19,9.8" fill="#ffffff" />
+          </svg>
+        `;
+      }
+      if (kind === "rev") {
+        // Orange ring (#f97316) + thicker bright Golden Yellow GOI arc (#fde047) + 2 white seam rings + reversed arrow (←)
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="flex-shrink:0;" aria-hidden="true">
+            <circle cx="20" cy="20" r="13" fill="none" stroke="#f97316" stroke-width="4.2" />
+            <path d="M 10.8 10.8 A 13 13 0 0 1 29.2 10.8" fill="none" stroke="#fde047" stroke-width="6.2" stroke-linecap="butt" />
+            <circle cx="10.8" cy="10.8" r="2.3" fill="#ffffff" />
+            <circle cx="29.2" cy="10.8" r="2.3" fill="#ffffff" />
+            <polygon points="16,7 21,4.2 21,9.8" fill="#ffffff" />
+          </svg>
+        `;
+      }
+      if (kind === "self") {
+        // Solid Magenta-Purple ring (#c026d3) with NO GOI fragment + 1 small glowing white resealed seam dot
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="flex-shrink:0;" aria-hidden="true">
+            <circle cx="20" cy="20" r="13" fill="none" stroke="#c026d3" stroke-width="4.4" />
+            <circle cx="20" cy="7" r="2.5" fill="#ffffff" />
+          </svg>
+        `;
+      }
+      if (kind === "broken" || kind === "broken_goi" || kind === "broken_ab") {
+        // Crimson Red ring (#ef4444) + visibly shorter/broken pink-red fragment (#fca5a5)
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="flex-shrink:0;" aria-hidden="true">
+            <circle cx="20" cy="20" r="13" fill="none" stroke="#ef4444" stroke-width="4.2" />
+            <path d="M 14 8.5 A 13 13 0 0 1 26 8.5" fill="none" stroke="#fca5a5" stroke-width="5.6" stroke-dasharray="4 2" />
+            <line x1="17" y1="17" x2="23" y2="23" stroke="#fca5a5" stroke-width="2.4" stroke-linecap="round" />
+            <line x1="23" y1="17" x2="17" y2="23" stroke="#fca5a5" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+      // Original Multi-Color Plasmid (Uncut): Cyan backbone + Purple Insertion site + Green Antibiotic resistance + Amber Other gene
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="flex-shrink:0;" aria-hidden="true">
+          <circle cx="20" cy="20" r="13" fill="none" stroke="#38bdf8" stroke-width="4" />
+          <path d="M 22 7.2 A 13 13 0 0 1 32 15" fill="none" stroke="#f59e0b" stroke-width="4.6" />
+          <path d="M 32.8 22 A 13 13 0 0 1 20 33" fill="none" stroke="#a855f7" stroke-width="4.6" />
+          <path d="M 11.5 29.8 A 13 13 0 0 1 11 10.8" fill="none" stroke="#22c55e" stroke-width="4.6" />
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       6. THREE.JS ENGINE, ORBIT CONTROLLER & 3D->2D LABEL / SYMBOL PROJECTION
+       ========================================================================== */
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let sceneRoot = null;
+    let ambientParticles = null;
+    let animFrameId = null;
+    let lastFrameTime = 0;
+
+    const camOrbit = {
+      theta: 0,
+      phi: Math.PI / 2 - 0.14,
+      radius: 10.6,
+      targetTheta: 0,
+      targetPhi: Math.PI / 2 - 0.14,
+      targetRadius: 10.6,
+      targetLook: new THREE.Vector3(0, 0, 0),
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    let labelEntries = [];
+    let fxItems = [];
+    let stage1Handles = null;
+    let stage2Handles = null;
+    let stage3Handles = null;
+    let stage4Handles = null;
+
+    function initThreeEngine() {
+      const mount = document.getElementById("threeMount");
+      if (!window.THREE) {
+        mount.innerHTML = `<div style="padding:32px; color:#fca5a5; text-align:center; font-size:15px;">Three.js failed to load. Please check your internet connection.</div>`;
+        return;
+      }
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x071022, 0.017);
+
+      const w = mount.clientWidth || 720;
+      const h = mount.clientHeight || 440;
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      mount.innerHTML = "";
+      mount.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xe0f2fe, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(6, 10, 8);
+      scene.add(keyLight);
+
+      const rimTeal = new THREE.PointLight(0x22d3ee, 1.15, 34);
+      rimTeal.position.set(-8, -4, 6);
+      scene.add(rimTeal);
+
+      const rimEmerald = new THREE.PointLight(0x10b981, 0.95, 34);
+      rimEmerald.position.set(8, 5, -6);
+      scene.add(rimEmerald);
+
+      const pCount = 75;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 20;
+        pPos[i * 3 + 1] = (Math.random() - 0.5) * 13;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 13 - 2;
+      }
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+      ambientParticles = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.075, transparent: true, opacity: 0.3 })
+      );
+      scene.add(ambientParticles);
+
+      sceneRoot = new THREE.Group();
+      scene.add(sceneRoot);
+
+      setupPointerControls(mount);
+      window.addEventListener("resize", handleResize);
+      if (window.ResizeObserver) new ResizeObserver(handleResize).observe(mount);
+
+      lastFrameTime = performance.now();
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animateLoop(lastFrameTime);
+    }
+
+    function handleResize() {
+      const mount = document.getElementById("threeMount");
+      if (!mount || !renderer || !camera) return;
+      const w = mount.clientWidth;
+      const h = mount.clientHeight;
+      if (w < 10 || h < 10) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function setupPointerControls(el) {
+      el.addEventListener("pointerdown", (e) => {
+        camOrbit.dragging = true;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener("pointermove", (e) => {
+        if (!camOrbit.dragging) return;
+        const dx = e.clientX - camOrbit.lastX;
+        const dy = e.clientY - camOrbit.lastY;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.targetTheta -= dx * 0.0075;
+        camOrbit.targetPhi = Math.max(0.32, Math.min(Math.PI - 0.32, camOrbit.targetPhi - dy * 0.0075));
+      });
+      el.addEventListener("pointerup", () => { camOrbit.dragging = false; });
+      el.addEventListener("pointercancel", () => { camOrbit.dragging = false; });
+      el.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        zoomCamera(e.deltaY > 0 ? 0.8 : -0.8);
+      }, { passive: false });
+    }
+
+    function zoomCamera(delta) {
+      camOrbit.targetRadius = Math.max(5.0, Math.min(18.5, camOrbit.targetRadius + delta));
+    }
+
+    function resetCamera() {
+      camOrbit.targetTheta = 0;
+      camOrbit.targetPhi = Math.PI / 2 - 0.14;
+      camOrbit.targetRadius = state.stage === 3 ? 11.4 : (state.stage === 4 ? 11.2 : 10.6);
+    }
+
+    function disposeObject3D(obj) {
+      obj.traverse((child) => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
+          else child.material.dispose();
+        }
+      });
+    }
+
+    function clearSceneRoot() {
+      if (sceneRoot) {
+        while (sceneRoot.children.length > 0) {
+          const child = sceneRoot.children[0];
+          sceneRoot.remove(child);
+          disposeObject3D(child);
+        }
+      }
+      fxItems = [];
+      clearLabels();
+      stage1Handles = null;
+      stage2Handles = null;
+      stage3Handles = null;
+      stage4Handles = null;
+    }
+
+    function clearLabels() {
+      const layer = document.getElementById("labelLayer");
+      if (layer) layer.innerHTML = "";
+      labelEntries = [];
+    }
+
+    function register3DLabel(text, objectOrVec, offsetVec, colorHex, extraClass = "") {
+      const layer = document.getElementById("labelLayer");
+      if (!layer) return null;
+      const div = document.createElement("div");
+      div.className = `label-3d ${extraClass}`;
+      div.textContent = text;
+      if (colorHex) {
+        div.style.borderColor = colorHex;
+        div.style.color = colorHex;
+      }
+      layer.appendChild(div);
+      const entry = { el: div, target: objectOrVec, offset: offsetVec || new THREE.Vector3(), ttl: Infinity, maxTtl: Infinity };
+      labelEntries.push(entry);
+      return entry;
+    }
+
+    // Compact 30x30px Circular Symbol Badge Popup for Stage 3 (Zero text clutter!)
+    function spawnSymbolBadge(symKey, worldPos) {
+      const layer = document.getElementById("labelLayer");
+      if (!layer) return;
+      const sym = SYMBOLS[symKey];
+      if (!sym) return;
+
+      const div = document.createElement("div");
+      div.className = "symbol-badge-3d";
+      div.textContent = sym.ch;
+      div.style.color = sym.color;
+      div.style.borderColor = sym.color;
+      div.style.boxShadow = `0 0 14px ${sym.color}99`;
+      layer.appendChild(div);
+
+      labelEntries.push({
+        el: div,
+        target: worldPos.clone(),
+        offset: new THREE.Vector3(0, 0.2, 0),
+        ttl: 1.25,
+        maxTtl: 1.25,
+        riseSpeed: 0.65
+      });
+    }
+
+    function updateProjectedLabels(dt) {
+      const mount = document.getElementById("threeMount");
+      if (!mount || !camera) return;
+      const w = mount.clientWidth;
+      const h = mount.clientHeight;
+      const tmp = new THREE.Vector3();
+
+      for (let i = labelEntries.length - 1; i >= 0; i--) {
+        const item = labelEntries[i];
+        if (item.ttl !== Infinity) {
+          item.ttl -= dt;
+          item.offset.y += (item.riseSpeed || 0) * dt;
+          if (item.ttl <= 0) {
+            item.el.remove();
+            labelEntries.splice(i, 1);
+            continue;
+          }
+          item.el.style.opacity = Math.min(1, item.ttl / 0.4).toFixed(2);
+        }
+
+        if (item.target instanceof THREE.Object3D) {
+          item.target.getWorldPosition(tmp);
+        } else {
+          tmp.copy(item.target);
+        }
+        tmp.add(item.offset);
+        tmp.project(camera);
+
+        if (tmp.z > 1 || tmp.x < -1.06 || tmp.x > 1.06 || tmp.y < -1.06 || tmp.y > 1.06) {
+          item.el.style.display = "none";
+        } else {
+          item.el.style.display = item.el.classList.contains("symbol-badge-3d") ? "flex" : "block";
+          item.el.style.left = `${(tmp.x * 0.5 + 0.5) * w}px`;
+          item.el.style.top = `${(-tmp.y * 0.5 + 0.5) * h}px`;
+        }
+      }
+    }
+
+    /* ==========================================================================
+       7. 3D MOLECULAR BUILDERS (ORIGINAL MULTI-COLOR + OUTCOME-COLORED PLASMIDS!)
+       ========================================================================== */
+    function plasmidAngleToRad(deg) {
+      return Math.PI / 2 - (deg * Math.PI) / 180;
+    }
+
+    function plasmidRegionColor(deg) {
+      const d = ((deg % 360) + 360) % 360;
+      if (d >= 8 && d <= 68) return PLASMID_COLORS.otherGene;      // Amber: Other important gene for plasmid
+      if (d >= 100 && d <= 182) return PLASMID_COLORS.insertion;   // Purple: Insertion site
+      if (d >= 220 && d <= 310) return PLASMID_COLORS.antibiotic;  // Green: Antibiotic resistance gene
+      return PLASMID_COLORS.backbone;                              // Cyan: Plasmid backbone
+    }
+
+    // High-detail twisted 3D double-helix circular plasmid arc (Stage 1 & Stage 2)
+    function buildPlasmidDoubleHelixArc(startDeg, endDeg, R = 1.85, r = 0.145, turnsPer360 = 18) {
+      const group = new THREE.Group();
+      const span = endDeg - startDeg;
+      const steps = Math.max(8, Math.round(Math.abs(span) * 0.65));
+      const ptsA = [];
+      const ptsB = [];
+      const rungs = [];
+
+      for (let i = 0; i <= steps; i++) {
+        const deg = startDeg + span * (i / steps);
+        const theta = plasmidAngleToRad(deg);
+        const phase = (deg / 360) * turnsPer360 * Math.PI * 2;
+        const cx = Math.cos(theta) * R;
+        const cy = Math.sin(theta) * R;
+        const rx = Math.cos(theta), ry = Math.sin(theta);
+        const offR = Math.cos(phase) * r;
+        const offZ = Math.sin(phase) * r;
+
+        const pA = new THREE.Vector3(cx + rx * offR, cy + ry * offR, offZ);
+        const pB = new THREE.Vector3(cx - rx * offR, cy - ry * offR, -offZ);
+        ptsA.push(pA);
+        ptsB.push(pB);
+        if (i % 2 === 0 && i < steps) rungs.push({ pA, pB, deg });
+      }
+
+      let segStart = 0;
+      const flush = (sIdx, eIdx, col) => {
+        if (eIdx <= sIdx) return;
+        const isGene = col !== PLASMID_COLORS.backbone;
+        const matA = new THREE.MeshStandardMaterial({
+          color: col, emissive: col, emissiveIntensity: isGene ? 0.38 : 0.2, roughness: 0.26, metalness: 0.2
+        });
+        const matB = new THREE.MeshStandardMaterial({
+          color: col, emissive: col, emissiveIntensity: isGene ? 0.25 : 0.12, roughness: 0.34, metalness: 0.14
+        });
+        const cA = new THREE.CatmullRomCurve3(ptsA.slice(sIdx, eIdx + 1));
+        const cB = new THREE.CatmullRomCurve3(ptsB.slice(sIdx, eIdx + 1));
+        const tSeg = Math.max(4, (eIdx - sIdx) * 2);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(cA, tSeg, 0.046, 7, false), matA));
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(cB, tSeg, 0.046, 7, false), matB));
+      };
+
+      let curCol = plasmidRegionColor(startDeg);
+      for (let i = 1; i <= steps; i++) {
+        const deg = startDeg + span * (i / steps);
+        const col = plasmidRegionColor(deg);
+        if (col !== curCol || i === steps) {
+          flush(segStart, i, curCol);
+          segStart = i;
+          curCol = col;
+        }
+      }
+
+      const rungGeo = new THREE.CylinderGeometry(0.017, 0.017, 1, 5);
+      const up = new THREE.Vector3(0, 1, 0);
+      const tmp = new THREE.Vector3();
+      rungs.forEach(({ pA, pB, deg }) => {
+        const col = plasmidRegionColor(deg);
+        const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.4 });
+        tmp.subVectors(pB, pA);
+        const m = new THREE.Mesh(rungGeo, mat);
+        m.scale.set(1, tmp.length(), 1);
+        m.position.copy(pA).addScaledVector(tmp, 0.5);
+        m.quaternion.setFromUnitVectors(up, tmp.normalize());
+        group.add(m);
+      });
+
+      return group;
+    }
+
+    // --------------------------------------------------------------------------
+    // OUTCOME-COLORED 3D PLASMID BUILDER (USED IDENTICALLY IN STAGES 3 & 4!)
+    //   - "uncut": Original Multi-Color Plasmid (Cyan + Purple + Green + Amber)
+    //   - "fwd":   Whole ring Emerald Green (#10b981) + thicker glowing Neon Mint-Lime GOI arc (#6ee7b7)
+    //              bounded by 2 bright white seam rings + clear forward directional arrow (→)!
+    //   - "rev":   Whole ring Orange (#f97316) + thicker glowing Golden Yellow GOI arc (#fde047)
+    //              bounded by 2 bright white seam rings + clear reversed directional arrow (←)!
+    //   - "self":  Whole ring Solid Magenta-Purple (#c026d3) + NO GOI fragment (1 glowing white seam ring)!
+    //   - "broken_goi" / "broken_ab": Whole ring Crimson Red (#ef4444) + shorter broken pink-red arc / crack marker!
+    // --------------------------------------------------------------------------
+    function buildOutcomePlasmid3D(kind = "uncut") {
+      const g = new THREE.Group();
+      const R = 0.58;
+      const morphTargets = []; // Stores materials for smooth post-ligation flash-to-outcome color transition!
+
+      const addArc = (startDeg, endDeg, col, thick, emissiveI) => {
+        const spanRad = ((endDeg - startDeg) * Math.PI) / 180;
+        const mat = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: emissiveI,
+          roughness: 0.24,
+          metalness: 0.18
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(R, thick, 12, Math.max(10, Math.round(Math.abs(endDeg - startDeg) / 6)), spanRad),
+          mat
+        );
+        mesh.rotation.z = plasmidAngleToRad(endDeg);
+        g.add(mesh);
+        morphTargets.push({ mat, targetColor: new THREE.Color(col), baseEmissive: emissiveI });
+        return mesh;
+      };
+
+      const addSeamRing = (deg) => {
+        const rad = plasmidAngleToRad(deg);
+        const seamMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.95,
+          roughness: 0.15
+        });
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.028, 8, 18), seamMat);
+        ring.position.set(Math.cos(rad) * R, Math.sin(rad) * R, 0);
+        // Orient ring perpendicular to the plasmid circle tangent
+        ring.rotation.z = rad;
+        ring.rotation.x = Math.PI / 2;
+        g.add(ring);
+      };
+
+      const addArrowOnArc = (midDeg, isForward, col) => {
+        const rad = plasmidAngleToRad(midDeg);
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(0.125, 0.28, 12),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.85, roughness: 0.2 })
+        );
+        cone.position.set(Math.cos(rad) * (R + 0.16), Math.sin(rad) * (R + 0.16), 0);
+        // Clockwise tangent = (sin(rad), -cos(rad))
+        const dir = isForward
+          ? new THREE.Vector3(Math.sin(rad), -Math.cos(rad), 0)
+          : new THREE.Vector3(-Math.sin(rad), Math.cos(rad), 0);
+        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        g.add(cone);
+      };
+
+      if (kind === "uncut") {
+        // Original Multi-Color Plasmid (Identical to Stage 1!)
+        addArc(0, 360, PLASMID_COLORS.backbone, 0.062, 0.22);
+        addArc(8, 68, PLASMID_COLORS.otherGene, 0.078, 0.42);
+        addArc(100, 182, PLASMID_COLORS.insertion, 0.078, 0.44);
+        addArc(220, 310, PLASMID_COLORS.antibiotic, 0.078, 0.42);
+      } else if (kind === "fwd") {
+        // EMERALD GREEN WHOLE PLASMID + BRIGHT NEON MINT-LIME GOI ARC + 2 WHITE SEAM RINGS + FORWARD ARROW (→)
+        const c = OUTCOME_COLORS.fwd;
+        addArc(176, 464, c.ring, 0.068, 0.42); // Rest of plasmid ring
+        addArc(104, 176, c.goi, 0.105, 0.78);  // Thicker, brighter Neon Mint-Lime GOI fragment!
+        addSeamRing(104);
+        addSeamRing(176);
+        addArrowOnArc(140, true, c.arrow);
+      } else if (kind === "rev") {
+        // ORANGE WHOLE PLASMID + BRIGHT GOLDEN YELLOW GOI ARC + 2 WHITE SEAM RINGS + REVERSED ARROW (←)
+        const c = OUTCOME_COLORS.rev;
+        addArc(176, 464, c.ring, 0.068, 0.42);
+        addArc(104, 176, c.goi, 0.105, 0.78);  // Thicker, brighter Golden Yellow GOI fragment!
+        addSeamRing(104);
+        addSeamRing(176);
+        addArrowOnArc(140, false, c.arrow);
+      } else if (kind === "self") {
+        // SOLID MAGENTA-PURPLE WHOLE PLASMID — NO GOI FRAGMENT + 1 GLOWING WHITE RESEALED SEAM RING
+        const c = OUTCOME_COLORS.self;
+        addArc(0, 360, c.ring, 0.074, 0.48);
+        addSeamRing(140);
+      } else if (kind === "broken_goi") {
+        // CRIMSON RED WHOLE PLASMID + VISIBLY SHORTER BROKEN PINK-RED HALF-GOI FRAGMENT
+        const c = OUTCOME_COLORS.broken;
+        addArc(158, 482, c.ring, 0.068, 0.44);
+        addArc(122, 158, c.goi, 0.098, 0.72); // Visibly shorter half-GOI fragment!
+        addSeamRing(122);
+        addSeamRing(158);
+      } else if (kind === "broken_ab") {
+        // CRIMSON RED WHOLE PLASMID + CRACKED RESISTANCE GENE MARKER
+        const c = OUTCOME_COLORS.broken;
+        addArc(282, 608, c.ring, 0.068, 0.44);
+        addArc(248, 282, c.goi, 0.095, 0.72);
+        addSeamRing(248);
+        addSeamRing(282);
+      }
+
+      g.userData.morphTargets = morphTargets;
+      g.userData.morphT = 0;
+      return g;
+    }
+
+    // Open Cut Plasmid (starts in original plasmid colors with glowing color-coded sticky-end tips)
+    function buildMiniOpenPlasmid3D(leftEnzId, rightEnzId, cutsAbGene) {
+      const g = new THREE.Group();
+      const R = 0.58;
+      const addArc = (sDeg, eDeg, col, thick = 0.068) => {
+        const spanRad = ((eDeg - sDeg) * Math.PI) / 180;
+        const mesh = new THREE.Mesh(
+          new THREE.TorusGeometry(R, thick, 10, Math.max(6, Math.round(Math.abs(eDeg - sDeg) / 8)), spanRad),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.34, roughness: 0.28 })
+        );
+        mesh.rotation.z = plasmidAngleToRad(eDeg);
+        g.add(mesh);
+      };
+
+      const gapCenter = cutsAbGene ? 265 : 142;
+      const openStart = gapCenter + 24;
+      const openEnd = gapCenter + 336;
+      addArc(openStart, openEnd, PLASMID_COLORS.backbone, 0.058);
+      addArc(8, 68, PLASMID_COLORS.otherGene, 0.074);
+      if (!cutsAbGene) {
+        addArc(220, 310, PLASMID_COLORS.antibiotic, 0.074);
+      } else {
+        addArc(100, 182, PLASMID_COLORS.insertion, 0.074);
+      }
+
+      const c1 = leftEnzId ? ENZYMES[leftEnzId].hex : 0x94a3b8;
+      const c2 = rightEnzId ? ENZYMES[rightEnzId].hex : 0x94a3b8;
+      const rA = plasmidAngleToRad(openEnd);
+      const rB = plasmidAngleToRad(openStart);
+      const tipA = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshStandardMaterial({ color: c1, emissive: c1, emissiveIntensity: 0.92 }));
+      const tipB = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshStandardMaterial({ color: c2, emissive: c2, emissiveIntensity: 0.92 }));
+      tipA.position.set(Math.cos(rA) * R, Math.sin(rA) * R, 0);
+      tipB.position.set(Math.cos(rB) * R, Math.sin(rB) * R, 0);
+      g.add(tipA, tipB);
+      return g;
+    }
+
+    function createStickyOverhang3D(colorHex, directionVec, offsetVec) {
+      const g = new THREE.Group();
+      const baseColors = [0x38bdf8, 0xf59e0b, 0x22c55e, 0xf43f5e];
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex, emissive: colorHex, emissiveIntensity: 0.7, roughness: 0.2
+      });
+      const len = 0.56;
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 8), mat);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(len / 2, 0, 0);
+      g.add(rod);
+
+      for (let i = 0; i < 4; i++) {
+        const pegMat = new THREE.MeshStandardMaterial({ color: baseColors[i], emissive: baseColors[i], emissiveIntensity: 0.75 });
+        const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.18, 6), pegMat);
+        peg.position.set(0.09 + i * 0.13, -0.1, 0);
+        g.add(peg);
+      }
+
+      if (directionVec) g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), directionVec.clone().normalize());
+      if (offsetVec) g.position.add(offsetVec);
+      return g;
+    }
+
+    // 3D Linear Double-Helix GOI (Insulin gene): bright teal/cyan-emerald double helix with directional → cones + grey flanks
+    function buildLinearDoubleHelix(bpStart, bpEnd, totalLength = 4.85, r = 0.18) {
+      const group = new THREE.Group();
+      const bpToX = (bp) => ((bp / 1400) - 0.5) * totalLength;
+      const x0 = bpToX(bpStart);
+      const x1 = bpToX(bpEnd);
+      const spanBp = Math.max(10, bpEnd - bpStart);
+      const steps = Math.max(6, Math.round(spanBp / 18));
+
+      const ptsA = [], ptsB = [], rungs = [];
+      for (let i = 0; i <= steps; i++) {
+        const bp = bpStart + spanBp * (i / steps);
+        const x = bpToX(bp);
+        const phase = (bp / 1400) * 11 * Math.PI * 2;
+        const pA = new THREE.Vector3(x, Math.cos(phase) * r, Math.sin(phase) * r);
+        const pB = new THREE.Vector3(x, -Math.cos(phase) * r, -Math.sin(phase) * r);
+        ptsA.push(pA);
+        ptsB.push(pB);
+        if (i % 2 === 0 && i < steps) rungs.push({ pA, pB, bp });
+      }
+
+      const bpColor = (bp) => (bp >= 300 && bp <= 960 ? PLASMID_COLORS.goi : 0x64748b);
+
+      let segStart = 0;
+      const flush = (sIdx, eIdx, col) => {
+        if (eIdx <= sIdx) return;
+        const isGoi = col === PLASMID_COLORS.goi;
+        const matA = new THREE.MeshStandardMaterial({
+          color: col, emissive: col, emissiveIntensity: isGoi ? 0.52 : 0.14, roughness: 0.24
+        });
+        const matB = new THREE.MeshStandardMaterial({
+          color: isGoi ? PLASMID_COLORS.goiLight : 0x94a3b8, emissive: col, emissiveIntensity: isGoi ? 0.34 : 0.08, roughness: 0.32
+        });
+        const cA = new THREE.CatmullRomCurve3(ptsA.slice(sIdx, eIdx + 1));
+        const cB = new THREE.CatmullRomCurve3(ptsB.slice(sIdx, eIdx + 1));
+        const tSeg = Math.max(4, (eIdx - sIdx) * 2);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(cA, tSeg, 0.048, 7, false), matA));
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(cB, tSeg, 0.048, 7, false), matB));
+      };
+
+      let curCol = bpColor(bpStart);
+      for (let i = 1; i <= steps; i++) {
+        const bp = bpStart + spanBp * (i / steps);
+        const col = bpColor(bp);
+        if (col !== curCol || i === steps) {
+          flush(segStart, i, curCol);
+          segStart = i;
+          curCol = col;
+        }
+      }
+
+      const rungGeo = new THREE.CylinderGeometry(0.019, 0.019, 1, 5);
+      const up = new THREE.Vector3(0, 1, 0);
+      const tmp = new THREE.Vector3();
+      rungs.forEach(({ pA, pB, bp }) => {
+        const isGoi = bp >= 300 && bp <= 960;
+        const col = isGoi ? PLASMID_COLORS.goiLight : 0x94a3b8;
+        const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isGoi ? 0.38 : 0.1 });
+        tmp.subVectors(pB, pA);
+        const m = new THREE.Mesh(rungGeo, mat);
+        m.scale.set(1, tmp.length(), 1);
+        m.position.copy(pA).addScaledVector(tmp, 0.5);
+        m.quaternion.setFromUnitVectors(up, tmp.normalize());
+        group.add(m);
+      });
+
+      // Directional → cones along GOI (Insulin gene)
+      [460, 630, 810].forEach((bp) => {
+        if (bp > bpStart + 45 && bp < bpEnd - 45) {
+          const arrow = new THREE.Mesh(
+            new THREE.ConeGeometry(0.13, 0.32, 10),
+            new THREE.MeshStandardMaterial({ color: PLASMID_COLORS.goldArrow, emissive: 0xf59e0b, emissiveIntensity: 0.72 })
+          );
+          arrow.rotation.z = -Math.PI / 2;
+          arrow.position.set(bpToX(bp), 0.36, 0);
+          group.add(arrow);
+        }
+      });
+
+      return { group, x0, x1 };
+    }
+
+    function createSiteBeacon3D(colorHex) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.28, 0.036, 10, 24),
+        new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.95 })
+      );
+      const outer = new THREE.Mesh(
+        new THREE.TorusGeometry(0.4, 0.018, 8, 24),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.62 })
+      );
+      g.add(ring, outer);
+      g.userData.pulseOuter = outer;
+      return g;
+    }
+
+    function createEnzymeScissors3D(colorHex) {
+      const root = new THREE.Group();
+      const lobeMat = new THREE.MeshPhysicalMaterial({
+        color: colorHex, emissive: colorHex, emissiveIntensity: 0.46, roughness: 0.18, transparent: true, opacity: 0.9
+      });
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: colorHex, emissiveIntensity: 1.0 });
+
+      const upperJaw = new THREE.Group();
+      const uBody = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), lobeMat);
+      uBody.scale.set(1.25, 0.72, 0.9);
+      uBody.position.set(0, 0.22, 0);
+      const uBlade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 8), bladeMat);
+      uBlade.rotation.z = Math.PI;
+      uBlade.position.set(0, 0.06, 0);
+      upperJaw.add(uBody, uBlade);
+
+      const lowerJaw = new THREE.Group();
+      const lBody = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), lobeMat);
+      lBody.scale.set(1.25, 0.72, 0.9);
+      lBody.position.set(0, -0.22, 0);
+      const lBlade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 8), bladeMat);
+      lBlade.position.set(0, -0.06, 0);
+      lowerJaw.add(lBody, lBlade);
+
+      root.add(upperJaw, lowerJaw);
+      root.userData.upperJaw = upperJaw;
+      root.userData.lowerJaw = lowerJaw;
+      return root;
+    }
+
+    // WARM GOLD-ORANGE BILOBED GLOBULAR ENZYME-SHAPED DNA LIGASE WITH ACTIVE-SITE CLEFT (NEVER A RING!)
+    function createLigaseEnzyme3D() {
+      const g = new THREE.Group();
+      const enzymeMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.5,
+        roughness: 0.24,
+        metalness: 0.14
+      });
+      const cleftMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 0.9,
+        roughness: 0.18
+      });
+
+      const backBody = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), enzymeMat);
+      backBody.position.set(-0.15, 0, 0);
+      backBody.scale.set(1.0, 1.18, 0.92);
+
+      const upperLobe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), enzymeMat);
+      upperLobe.position.set(0.1, 0.17, 0);
+      upperLobe.scale.set(1.28, 0.82, 0.88);
+      upperLobe.rotation.z = 0.26;
+
+      const lowerLobe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), enzymeMat);
+      lowerLobe.position.set(0.1, -0.17, 0);
+      lowerLobe.scale.set(1.28, 0.82, 0.88);
+      lowerLobe.rotation.z = -0.26;
+
+      const activeDot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), cleftMat);
+      activeDot.position.set(0.08, 0, 0);
+
+      g.add(backBody, upperLobe, lowerLobe, activeDot);
+      return g;
+    }
+
+    function createMiniGOI3D(leftEnzId, rightEnzId, isBroken, flipped) {
+      const g = new THREE.Group();
+      const col = isBroken ? 0xfca5a5 : PLASMID_COLORS.goi;
+      const rodLen = isBroken ? 0.62 : 0.98;
+      const rod = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.085, 0.085, rodLen, 10),
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.56, roughness: 0.22 })
+      );
+      rod.rotation.z = Math.PI / 2;
+      g.add(rod);
+
+      const arrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.28, 10),
+        new THREE.MeshStandardMaterial({ color: PLASMID_COLORS.goldArrow, emissive: 0xf59e0b, emissiveIntensity: 0.72 })
+      );
+      arrow.rotation.z = flipped ? Math.PI / 2 : -Math.PI / 2;
+      arrow.position.set(0, 0.19, 0);
+      g.add(arrow);
+
+      const half = rodLen / 2;
+      if (leftEnzId) {
+        const c = ENZYMES[leftEnzId].hex;
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.92 }));
+        s.position.set(-half, 0, 0);
+        g.add(s);
+      }
+      if (rightEnzId) {
+        const c = ENZYMES[rightEnzId].hex;
+        const s = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.92 }));
+        s.position.set(half, 0, 0);
+        g.add(s);
+      }
+      return g;
+    }
+
+    function spawnBurst3D(worldPos, colorHex, sparkCount = 14) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.18, 0.036, 8, 26),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1.0 })
+      );
+      ring.position.copy(worldPos);
+      sceneRoot.add(ring);
+      fxItems.push({ type: "ring", mesh: ring, life: 0.58, maxLife: 0.58 });
+
+      const sparkGeo = new THREE.SphereGeometry(0.044, 6, 6);
+      for (let i = 0; i < sparkCount; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? colorHex : 0xffffff, transparent: true, opacity: 1 });
+        const sp = new THREE.Mesh(sparkGeo, mat);
+        sp.position.copy(worldPos);
+        const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        sceneRoot.add(sp);
+        fxItems.push({ type: "spark", mesh: sp, vel: dir.multiplyScalar(1.9 + Math.random() * 2.3), life: 0.52, maxLife: 0.55 });
+      }
+    }
+
+    function updateFX(dt) {
+      for (let i = fxItems.length - 1; i >= 0; i--) {
+        const fx = fxItems[i];
+        fx.life -= dt;
+        const frac = Math.max(0, fx.life / fx.maxLife);
+        if (fx.life <= 0) {
+          sceneRoot.remove(fx.mesh);
+          if (fx.mesh.geometry) fx.mesh.geometry.dispose();
+          if (fx.mesh.material) fx.mesh.material.dispose();
+          fxItems.splice(i, 1);
+          continue;
+        }
+        if (fx.type === "ring") {
+          const s = 1 + (1 - frac) * 4.6;
+          fx.mesh.scale.set(s, s, s);
+          fx.mesh.material.opacity = frac;
+        } else if (fx.type === "spark") {
+          fx.mesh.position.addScaledVector(fx.vel, dt);
+          fx.vel.multiplyScalar(0.94);
+          fx.mesh.material.opacity = frac;
+          fx.mesh.scale.setScalar(0.5 + frac * 0.7);
+        }
+      }
+    }
+
+    /* ==========================================================================
+       8. STAGE 1 3D SCENE: PLASMID VECTOR + GOI FRAGMENT + PULSING CUT BEACONS
+       ========================================================================== */
+    function buildStage1Scene() {
+      clearSceneRoot();
+      resetCamera();
+
+      // Left: Circular Double-Helix Plasmid Vector (pBio-DSE1)
+      const plasmidPivot = new THREE.Group();
+      plasmidPivot.position.set(-2.5, 0.05, 0);
+      plasmidPivot.add(buildPlasmidDoubleHelixArc(0, 360, 1.85, 0.145, 18));
+      sceneRoot.add(plasmidPivot);
+
+      const addPlasmidAnchor = (deg, radOff, text, col) => {
+        const r = plasmidAngleToRad(deg);
+        const a = new THREE.Object3D();
+        a.position.set(Math.cos(r) * (1.85 + radOff), Math.sin(r) * (1.85 + radOff), 0);
+        plasmidPivot.add(a);
+        register3DLabel(text, a, new THREE.Vector3(), col);
+      };
+
+      const titleAnchor = new THREE.Object3D();
+      titleAnchor.position.set(0, 2.52, 0);
+      plasmidPivot.add(titleAnchor);
+      register3DLabel(t("lblPlasmid"), titleAnchor, new THREE.Vector3(), "#7dd3fc");
+
+      addPlasmidAnchor(38, 0.62, t("lblOtherGene"), "#fcd34d");
+      addPlasmidAnchor(142, 0.65, t("lblInsertionSite"), "#d8b4fe");
+      addPlasmidAnchor(265, 0.68, t("lblAbGene"), "#86efac");
+
+      // Right: Linear Double-Helix GOI (Insulin gene) Fragment
+      const goiPivot = new THREE.Group();
+      goiPivot.position.set(2.6, 0.05, 0);
+      goiPivot.add(buildLinearDoubleHelix(0, 1400, 4.85, 0.18).group);
+      sceneRoot.add(goiPivot);
+
+      const goiAnchor = new THREE.Object3D();
+      goiAnchor.position.set(0, 0.9, 0);
+      goiPivot.add(goiAnchor);
+      register3DLabel(t("lblGoiFull"), goiAnchor, new THREE.Vector3(), "#5eead4");
+
+      // Pulsing 3D cut-site beacons for selected restriction enzymes
+      const beacons = [];
+      state.selectedREs.forEach((id) => {
+        const enz = ENZYMES[id];
+        const rad = plasmidAngleToRad(enz.plasmidDeg);
+        const pb = createSiteBeacon3D(enz.hex);
+        pb.position.set(Math.cos(rad) * 1.85, Math.sin(rad) * 1.85, 0);
+        pb.rotation.z = rad;
+        plasmidPivot.add(pb);
+        beacons.push(pb);
+        register3DLabel(`✂ ${enz.name}`, pb, new THREE.Vector3(0, 0.36, 0), enz.color);
+
+        enz.goiSites.forEach((s, idx) => {
+          const x = ((s.bp / 1400) - 0.5) * 4.85;
+          const gb = createSiteBeacon3D(enz.hex);
+          gb.position.set(x, 0, 0);
+          gb.rotation.y = Math.PI / 2;
+          goiPivot.add(gb);
+          beacons.push(gb);
+          register3DLabel(`✂ ${enz.name}`, gb, new THREE.Vector3(0, idx % 2 === 0 ? -0.58 : -0.96, 0), enz.color);
+        });
+      });
+
+      stage1Handles = { plasmidPivot, goiPivot, beacons, t: 0 };
+    }
+
+    function updateStage1Scene(dt) {
+      if (!stage1Handles) return;
+      stage1Handles.t += dt;
+      const now = stage1Handles.t;
+      stage1Handles.plasmidPivot.rotation.y = Math.sin(now * 0.42) * 0.22;
+      stage1Handles.plasmidPivot.position.y = 0.05 + Math.sin(now * 1.1) * 0.08;
+      stage1Handles.goiPivot.rotation.x = now * 0.35;
+      stage1Handles.goiPivot.position.y = 0.05 + Math.cos(now * 1.1) * 0.08;
+
+      stage1Handles.beacons.forEach((b, i) => {
+        b.scale.setScalar(1 + Math.sin(now * 5 + i) * 0.18);
+        if (b.userData.pulseOuter) b.userData.pulseOuter.scale.setScalar(1 + Math.sin(now * 5 + i) * 0.25);
+      });
+    }
+
+    /* ==========================================================================
+       9. STAGE 2 3D SCENE: 4-PHASE CUTTING ANIMATION + EXPLICIT "STICKY END" CALLOUTS
+       ========================================================================== */
+    function buildStage2Scene() {
+      clearSceneRoot();
+      resetCamera();
+
+      const analysis = analyzeStrategy(state.selectedREs);
+      state.digestTime = 0;
+      state.digestPhase = 0;
+      state.digestDone = false;
+
+      // ~15% UNCUT PLASMID floating nearby in EXACT Original Multi-Color Scheme!
+      const uncutObj = buildOutcomePlasmid3D("uncut");
+      uncutObj.scale.setScalar(1.15);
+      uncutObj.position.set(-4.0, 2.0, -2.4);
+      sceneRoot.add(uncutObj);
+      register3DLabel(`~15% ${t("lblUncutPlasmid")}`, uncutObj, new THREE.Vector3(0, 0.92, 0), "#7dd3fc");
+
+      // PLASMID ASSEMBLY (Left)
+      const plasmidRoot = new THREE.Group();
+      plasmidRoot.position.set(-2.45, 0.05, 0);
+      sceneRoot.add(plasmidRoot);
+
+      const intactPlasmid = buildPlasmidDoubleHelixArc(0, 360, 1.85, 0.145, 18);
+      plasmidRoot.add(intactPlasmid);
+
+      const cleavedPlasmidGroup = new THREE.Group();
+      cleavedPlasmidGroup.visible = false;
+      plasmidRoot.add(cleavedPlasmidGroup);
+
+      const plasmidPieces = [];
+      const stickyAnchors = [];
+      const pCuts = analysis.plasmidCuts;
+
+      if (pCuts.length === 1) {
+        const cDeg = pCuts[0].deg;
+        const enz = ENZYMES[pCuts[0].enzyme];
+        const openArc = buildPlasmidDoubleHelixArc(cDeg + 16, cDeg + 344, 1.92, 0.145, 17);
+        const r1 = plasmidAngleToRad(cDeg + 16);
+        const r2 = plasmidAngleToRad(cDeg + 344);
+        const tip1 = createStickyOverhang3D(enz.hex, new THREE.Vector3(-Math.sin(r1), Math.cos(r1), 0), new THREE.Vector3(Math.cos(r1) * 1.92, Math.sin(r1) * 1.92, 0.08));
+        const tip2 = createStickyOverhang3D(enz.hex, new THREE.Vector3(Math.sin(r2), -Math.cos(r2), 0), new THREE.Vector3(Math.cos(r2) * 1.92, Math.sin(r2) * 1.92, -0.08));
+        openArc.add(tip1, tip2);
+        cleavedPlasmidGroup.add(openArc);
+        plasmidPieces.push({ mesh: openArc, drift: new THREE.Vector3(-0.14, 0, 0), rotDrift: 0.04 });
+        stickyAnchors.push({ obj: tip1, color: enz.color, text: `${t("lblStickyEnd")} (${enz.overhang})` });
+        stickyAnchors.push({ obj: tip2, color: enz.color, text: `${t("lblStickyEnd")} (${enz.overhang})` });
+      } else if (pCuts.length === 2) {
+        const c1 = pCuts[0], c2 = pCuts[1];
+        const e1 = ENZYMES[c1.enzyme], e2 = ENZYMES[c2.enzyme];
+        const mainArc = buildPlasmidDoubleHelixArc(c2.deg + 10, c1.deg + 350, 1.92, 0.145, 16);
+        const ra = plasmidAngleToRad(c2.deg + 10);
+        const rb = plasmidAngleToRad(c1.deg + 350);
+        const tipA = createStickyOverhang3D(e2.hex, new THREE.Vector3(-Math.sin(ra), Math.cos(ra), 0), new THREE.Vector3(Math.cos(ra) * 1.92, Math.sin(ra) * 1.92, 0.08));
+        const tipB = createStickyOverhang3D(e1.hex, new THREE.Vector3(Math.sin(rb), -Math.cos(rb), 0), new THREE.Vector3(Math.cos(rb) * 1.92, Math.sin(rb) * 1.92, -0.08));
+        mainArc.add(tipA, tipB);
+        cleavedPlasmidGroup.add(mainArc);
+        plasmidPieces.push({ mesh: mainArc, drift: new THREE.Vector3(-0.2, 0, 0), rotDrift: 0 });
+        stickyAnchors.push({ obj: tipB, color: e1.color, text: `${t("lblStickyEnd")} (${e1.overhang})` });
+        stickyAnchors.push({ obj: tipA, color: e2.color, text: `${t("lblStickyEnd")} (${e2.overhang})` });
+
+        const excisedArc = buildPlasmidDoubleHelixArc(c1.deg + 5, c2.deg - 5, 1.92, 0.145, 16);
+        const midRad = plasmidAngleToRad((c1.deg + c2.deg) / 2);
+        cleavedPlasmidGroup.add(excisedArc);
+        plasmidPieces.push({
+          mesh: excisedArc,
+          drift: new THREE.Vector3(Math.cos(midRad) * 0.92, Math.sin(midRad) * 0.92, 0.35),
+          rotDrift: 0.3
+        });
+      }
+
+      // GOI LINEAR ASSEMBLY (Right)
+      const goiRoot = new THREE.Group();
+      goiRoot.position.set(2.55, 0.05, 0);
+      sceneRoot.add(goiRoot);
+
+      const totalGoiLen = 4.85;
+      const bpToX = (bp) => ((bp / 1400) - 0.5) * totalGoiLen;
+      const intactGoi = buildLinearDoubleHelix(0, 1400, totalGoiLen, 0.18).group;
+      goiRoot.add(intactGoi);
+
+      const cleavedGoiGroup = new THREE.Group();
+      cleavedGoiGroup.visible = false;
+      goiRoot.add(cleavedGoiGroup);
+
+      const bpPoints = [0, ...analysis.goiCuts.map((c) => c.bp), 1400];
+      const goiPieces = [];
+      for (let i = 0; i < bpPoints.length - 1; i++) {
+        const b0 = bpPoints[i], b1 = bpPoints[i + 1];
+        const seg = buildLinearDoubleHelix(b0, b1, totalGoiLen, 0.18);
+        const isMain = (b0 < 630 && b1 > 630) || (analysis.cutsGoiInside && (b1 === 630 || b0 === 630));
+
+        if (i > 0) {
+          const leftEnz = ENZYMES[analysis.goiCuts[i - 1].enzyme];
+          const tipL = createStickyOverhang3D(leftEnz.hex, new THREE.Vector3(-1, 0, 0), new THREE.Vector3(seg.x0, 0.12, 0));
+          seg.group.add(tipL);
+          if (isMain) stickyAnchors.push({ obj: tipL, color: leftEnz.color, text: `${t("lblStickyEnd")} (${leftEnz.overhang})` });
+        }
+        if (i < bpPoints.length - 2) {
+          const rightEnz = ENZYMES[analysis.goiCuts[i].enzyme];
+          const tipR = createStickyOverhang3D(rightEnz.hex, new THREE.Vector3(1, 0, 0), new THREE.Vector3(seg.x1, -0.12, 0));
+          seg.group.add(tipR);
+          if (isMain) stickyAnchors.push({ obj: tipR, color: rightEnz.color, text: `${t("lblStickyEnd")} (${rightEnz.overhang})` });
+        }
+
+        cleavedGoiGroup.add(seg.group);
+
+        const midBp = (b0 + b1) / 2;
+        let dx = 0, dy = 0;
+        if (bpPoints.length > 2) {
+          if (analysis.cutsGoiInside) {
+            if (b1 <= 260) { dx = -0.8; dy = -0.78; }
+            else if (b0 >= 1000) { dx = 0.8; dy = -0.78; }
+            else {
+              dx = midBp < 630 ? -0.52 : 0.52;
+              dy = midBp < 630 ? 0.36 : -0.32;
+            }
+          } else if (b1 <= 260) {
+            dx = -0.68; dy = -0.78;
+          } else if (b0 >= 1000) {
+            dx = 0.68; dy = -0.78;
+          } else {
+            dy = 0.32;
+          }
+        }
+        goiPieces.push({ mesh: seg.group, drift: new THREE.Vector3(dx, dy, 0) });
+      }
+
+      // Dimeric 3D Restriction Enzyme "Molecular Scissors"
+      const scissorUnits = [];
+      const addScissor = (enzId, targetWorld, rotZ) => {
+        const enz = ENZYMES[enzId];
+        const sc = createEnzymeScissors3D(enz.hex);
+        const startPos = targetWorld.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.4, 2.8, 2.2));
+        sc.position.copy(startPos);
+        sc.rotation.z = rotZ;
+        sceneRoot.add(sc);
+        register3DLabel(enz.name, sc, new THREE.Vector3(0, 0.56, 0), enz.color);
+        scissorUnits.push({ mesh: sc, startPos, targetPos: targetWorld, colorHex: enz.hex });
+      };
+
+      analysis.plasmidCuts.forEach((c) => {
+        const rad = plasmidAngleToRad(c.deg);
+        addScissor(c.enzyme, new THREE.Vector3(-2.45 + Math.cos(rad) * 1.85, 0.05 + Math.sin(rad) * 1.85, 0), rad);
+      });
+      analysis.goiCuts.forEach((c) => {
+        addScissor(c.enzyme, new THREE.Vector3(2.55 + bpToX(c.bp), 0.05, 0), 0);
+      });
+
+      stage2Handles = {
+        analysis, uncutObj, intactPlasmid, cleavedPlasmidGroup, plasmidPieces,
+        intactGoi, cleavedGoiGroup, goiPieces, scissorUnits, stickyAnchors,
+        burstFired: false, stickyLabelsShown: false
+      };
+
+      updateStage2PhaseHUD(0);
+    }
+
+    function updateStage2Scene(dt) {
+      if (!stage2Handles) return;
+      const h = stage2Handles;
+      state.digestTime += dt;
+      const tNow = state.digestTime;
+
+      h.uncutObj.rotation.x += dt * 0.35;
+      h.uncutObj.rotation.y += dt * 0.55;
+
+      let newPhase = 0;
+      if (tNow >= 3.5) newPhase = 3;
+      else if (tNow >= 2.6) newPhase = 2;
+      else if (tNow >= 1.45) newPhase = 1;
+
+      if (newPhase !== state.digestPhase) {
+        state.digestPhase = newPhase;
+        updateStage2PhaseHUD(newPhase);
+      }
+
+      if (tNow < 1.45) {
+        const p = 1 - Math.pow(1 - tNow / 1.45, 3);
+        h.scissorUnits.forEach((u) => {
+          u.mesh.position.lerpVectors(u.startPos, u.targetPos, p);
+          u.mesh.userData.upperJaw.position.y = 0.28;
+          u.mesh.userData.lowerJaw.position.y = -0.28;
+        });
+      } else if (tNow < 2.6) {
+        const p = Math.min(1, (tNow - 1.45) / 0.6);
+        const vib = Math.sin(tNow * 48) * 0.03;
+        h.scissorUnits.forEach((u) => {
+          u.mesh.position.copy(u.targetPos);
+          u.mesh.position.x += vib;
+          u.mesh.userData.upperJaw.position.y = 0.28 - p * 0.27;
+          u.mesh.userData.lowerJaw.position.y = -0.28 + p * 0.27;
+        });
+        if (tNow >= 2.15 && !h.burstFired) {
+          h.burstFired = true;
+          h.scissorUnits.forEach((u) => spawnBurst3D(u.targetPos, u.colorHex, 18));
+          h.intactPlasmid.visible = false;
+          h.cleavedPlasmidGroup.visible = true;
+          h.intactGoi.visible = false;
+          h.cleavedGoiGroup.visible = true;
+        }
+      } else {
+        const sep = Math.min(1, (tNow - 2.6) / 1.4);
+        const ease = 1 - Math.pow(1 - sep, 3);
+
+        h.plasmidPieces.forEach((p) => {
+          p.mesh.position.copy(p.drift).multiplyScalar(ease);
+          p.mesh.rotation.z = p.rotDrift * ease;
+        });
+        h.goiPieces.forEach((p) => {
+          p.mesh.position.copy(p.drift).multiplyScalar(ease);
+        });
+        h.scissorUnits.forEach((u) => {
+          const away = u.targetPos.clone().add(new THREE.Vector3(0, 2.0, 1.4));
+          u.mesh.position.lerpVectors(u.targetPos, away, ease);
+          u.mesh.scale.setScalar(Math.max(0.01, 1 - ease * 0.85));
+        });
+
+        if (sep >= 0.7 && !h.stickyLabelsShown) {
+          h.stickyLabelsShown = true;
+          h.stickyAnchors.forEach((sa, idx) => {
+            register3DLabel(sa.text, sa.obj, new THREE.Vector3(0, idx % 2 === 0 ? 0.42 : -0.44, 0), sa.color, "sticky-callout");
+          });
+          if (h.analysis.goiCuts.length === 0) {
+            register3DLabel(t("uncutEndLbl"), h.cleavedGoiGroup, new THREE.Vector3(0, 0.74, 0), "#fca5a5", "sticky-callout");
+          }
+        }
+
+        if (sep >= 1 && !state.digestDone) {
+          state.digestDone = true;
+          const btnNext = document.getElementById("btnProceedLigate");
+          if (btnNext) btnNext.disabled = false;
+        }
+      }
+    }
+
+    /* ==========================================================================
+       10. STAGE 3 3D SCENE: LIGATION PHYSICS + OUTCOME-BASED PLASMID COLOR MORPHING!
+       ========================================================================== */
+    function buildStage3Scene() {
+      clearSceneRoot();
+      resetCamera();
+
+      const analysis = analyzeStrategy(state.selectedREs);
+      state.ligTotalPlasmids = 14;
+      state.ligTally = { fwd: 0, rev: 0, self: 0, broken: 0, uncut: 0 };
+      state.ligRunning = true;
+
+      const chamber = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.65, 4.65, 5.5, 36, 1, true),
+        new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.07, side: THREE.DoubleSide })
+      );
+      sceneRoot.add(chamber);
+
+      const entities = [];
+      const randPos = () => new THREE.Vector3((Math.random() - 0.5) * 6.5, (Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 2.6);
+      const randVel = () => new THREE.Vector3((Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 2.1, (Math.random() - 0.5) * 1.45);
+
+      // 2 Uncut Plasmids (~14-15%) — Retain ORIGINAL MULTI-COLOR PLASMID look!
+      for (let i = 0; i < 2; i++) {
+        const m = buildOutcomePlasmid3D("uncut");
+        m.position.copy(randPos());
+        sceneRoot.add(m);
+        entities.push({ type: "uncut", mesh: m, vel: randVel(), radius: 0.66, cooldown: 0 });
+        state.ligTally.uncut++;
+      }
+
+      // 12 Cut Open Plasmids (~85%) — Start in original open plasmid colors, transform upon ligation!
+      for (let i = 0; i < 12; i++) {
+        const m = buildMiniOpenPlasmid3D(analysis.plasmidLeftEnz, analysis.plasmidRightEnz, analysis.cutsAbGene);
+        m.position.copy(randPos());
+        sceneRoot.add(m);
+        entities.push({
+          type: "open_plasmid",
+          mesh: m,
+          vel: randVel(),
+          radius: 0.72,
+          cooldown: 0,
+          selfTimer: 2.6 + Math.random() * 4.4
+        });
+      }
+
+      // 13 Free Directional GOI Fragments
+      for (let i = 0; i < 13; i++) {
+        const flipped = Math.random() < 0.5;
+        const m = createMiniGOI3D(analysis.goiLeftEnz, analysis.goiRightEnz, analysis.cutsGoiInside, flipped);
+        m.position.copy(randPos());
+        sceneRoot.add(m);
+        entities.push({ type: "goi", mesh: m, vel: randVel(), radius: 0.66, cooldown: 0, flipped });
+      }
+
+      // 5 Globular Bilobed Enzyme-Shaped DNA Ligases (NEVER a ring!)
+      const ligases = [];
+      for (let i = 0; i < 5; i++) {
+        const l = createLigaseEnzyme3D();
+        l.position.copy(randPos());
+        sceneRoot.add(l);
+        ligases.push({ mesh: l, vel: randVel(), targetPos: null, rushTimer: 0 });
+      }
+
+      stage3Handles = { analysis, entities, ligases };
+      renderStage3ProportionTracker();
+    }
+
+    function summonNearestLigase(worldPos) {
+      if (!stage3Handles) return;
+      let best = stage3Handles.ligases[0];
+      let bestD = Infinity;
+      stage3Handles.ligases.forEach((l) => {
+        const d = l.mesh.position.distanceTo(worldPos);
+        if (d < bestD) { bestD = d; best = l; }
+      });
+      if (best) {
+        best.targetPos = worldPos.clone();
+        best.rushTimer = 0.55;
+      }
+    }
+
+    // Trigger smooth glowing color-transformation & scale pop on newly ligated plasmid
+    function triggerOutcomeMorph(mesh) {
+      mesh.userData.morphT = 0.65;
+      if (mesh.userData.morphTargets) {
+        mesh.userData.morphTargets.forEach((mt) => {
+          mt.mat.color.setHex(0xffffff);
+          mt.mat.emissiveIntensity = 1.6;
+        });
+      }
+    }
+
+    function updateStage3Scene(rawDt) {
+      if (!stage3Handles || !state.ligRunning) return;
+      const dt = rawDt * state.ligSpeed;
+      const { analysis, entities, ligases } = stage3Handles;
+      const boundX = 3.85, boundY = 2.25, boundZ = 1.85;
+      const whiteCol = new THREE.Color(0xffffff);
+
+      // Move globular bilobed DNA Ligases
+      ligases.forEach((l) => {
+        if (l.rushTimer > 0 && l.targetPos) {
+          l.rushTimer -= dt;
+          l.mesh.position.lerp(l.targetPos, Math.min(1, dt * 13));
+          l.mesh.rotation.z += dt * 8;
+        } else {
+          l.mesh.position.addScaledVector(l.vel, dt);
+          l.mesh.rotation.y += dt * 1.4;
+          l.mesh.rotation.z += dt * 0.7;
+          if (Math.abs(l.mesh.position.x) > boundX) l.vel.x *= -1;
+          if (Math.abs(l.mesh.position.y) > boundY) l.vel.y *= -1;
+          if (Math.abs(l.mesh.position.z) > boundZ) l.vel.z *= -1;
+        }
+      });
+
+      // Move DNA molecules & update smooth outcome-color morph transitions
+      for (let i = 0; i < entities.length; i++) {
+        const e = entities[i];
+        e.mesh.position.addScaledVector(e.vel, dt);
+        e.mesh.rotation.x += dt * 0.6;
+        e.mesh.rotation.y += dt * 0.8;
+        if (e.cooldown > 0) e.cooldown -= dt;
+
+        // Smooth color morphing & pop animation after ligation
+        if (e.mesh.userData && e.mesh.userData.morphT > 0) {
+          e.mesh.userData.morphT = Math.max(0, e.mesh.userData.morphT - dt);
+          const f = e.mesh.userData.morphT / 0.65; // 1 -> 0
+          const scalePop = 1 + Math.sin(f * Math.PI) * 0.28;
+          e.mesh.scale.setScalar(scalePop);
+          if (e.mesh.userData.morphTargets) {
+            e.mesh.userData.morphTargets.forEach((mt) => {
+              mt.mat.color.copy(mt.targetColor).lerp(whiteCol, f * 0.85);
+              mt.mat.emissiveIntensity = mt.baseEmissive + f * 1.1;
+            });
+          }
+        }
+
+        if (e.mesh.position.x < -boundX) { e.mesh.position.x = -boundX; e.vel.x = Math.abs(e.vel.x); }
+        if (e.mesh.position.x > boundX) { e.mesh.position.x = boundX; e.vel.x = -Math.abs(e.vel.x); }
+        if (e.mesh.position.y < -boundY) { e.mesh.position.y = -boundY; e.vel.y = Math.abs(e.vel.y); }
+        if (e.mesh.position.y > boundY) { e.mesh.position.y = boundY; e.vel.y = -Math.abs(e.vel.y); }
+        if (e.mesh.position.z < -boundZ) { e.mesh.position.z = -boundZ; e.vel.z = Math.abs(e.vel.z); }
+        if (e.mesh.position.z > boundZ) { e.mesh.position.z = boundZ; e.vel.z = -Math.abs(e.vel.z); }
+
+        // Open plasmid self-ligation check
+        if (e.type === "open_plasmid") {
+          e.selfTimer -= dt;
+          if (e.selfTimer <= 0) {
+            if (analysis.plasmidCanSelfLigate) {
+              const pos = e.mesh.position.clone();
+              sceneRoot.remove(e.mesh);
+              disposeObject3D(e.mesh);
+
+              // If PstI single-cut self-ligates, Antibiotic resistance gene reseals cleanly? Wait: PstI self-ligation restores empty plasmid OR PstI inserts GOI breaking AmpR;
+              // For pedagogical clarity in HKDSE: self-ligated empty plasmid turns Solid Magenta-Purple!
+              const outcomeKind = analysis.cutsAbGene ? "broken_ab" : "self";
+              const tallyKey = analysis.cutsAbGene ? "broken" : "self";
+              const symKey = analysis.cutsAbGene ? "broken" : "self";
+              const burstHex = analysis.cutsAbGene ? 0xef4444 : 0xc026d3;
+
+              e.mesh = buildOutcomePlasmid3D(outcomeKind);
+              e.mesh.position.copy(pos);
+              triggerOutcomeMorph(e.mesh);
+              sceneRoot.add(e.mesh);
+              e.type = tallyKey;
+              e.vel.multiplyScalar(0.65);
+
+              state.ligTally[tallyKey]++;
+              summonNearestLigase(pos);
+              spawnBurst3D(pos, burstHex, 14);
+              spawnSymbolBadge(symKey, pos);
+              renderStage3ProportionTracker();
+            } else {
+              // Incompatible ends cannot self-ligate -> bounce spark + compact amber "!" badge!
+              e.selfTimer = 3.6 + Math.random() * 2.5;
+              if (Math.random() < 0.45) {
+                spawnBurst3D(e.mesh.position, 0xf59e0b, 8);
+                spawnSymbolBadge("noMatch", e.mesh.position);
+              }
+            }
+          }
+        }
+      }
+
+      // Pairwise 3D collision & ligation checks
+      for (let i = 0; i < entities.length; i++) {
+        const a = entities[i];
+        if ((a.type !== "open_plasmid" && a.type !== "uncut") || a.cooldown > 0) continue;
+
+        for (let j = 0; j < entities.length; j++) {
+          const b = entities[j];
+          if (b.type !== "goi" || b.cooldown > 0) continue;
+
+          if (a.mesh.position.distanceTo(b.mesh.position) < a.radius + b.radius) {
+            let ligated = false;
+            let visualKind = "fwd";
+            let tallyKey = "fwd";
+            let symKey = "fwd";
+            let burstCol = 0x10b981;
+
+            if (a.type === "open_plasmid") {
+              if (analysis.mode === "optimal_double") {
+                if (!b.flipped) {
+                  ligated = true;
+                  visualKind = "fwd";
+                  tallyKey = "fwd";
+                  symKey = "fwd"; // ✓ Emerald Green
+                  burstCol = 0x10b981;
+                } else {
+                  // Wrong orientation in double digestion -> physically bounces off & tumbles!
+                  b.flipped = false;
+                }
+              } else if (analysis.mode === "single_cut_50_50") {
+                ligated = true;
+                if (Math.random() < 0.5) {
+                  visualKind = "fwd";
+                  tallyKey = "fwd";
+                  symKey = "fwd"; // ✓ Emerald Green
+                  burstCol = 0x10b981;
+                } else {
+                  visualKind = "rev";
+                  tallyKey = "rev";
+                  symKey = "rev"; // ⇄ Orange
+                  burstCol = 0xf97316;
+                }
+              } else if (analysis.mode === "broken_ab") {
+                if (!analysis.plasmidSplitTwo) {
+                  ligated = true;
+                  visualKind = "broken_ab";
+                  tallyKey = "broken";
+                  symKey = "broken"; // ✕ Crimson Red
+                  burstCol = 0xef4444;
+                }
+              } else if (analysis.mode === "broken_goi") {
+                // HindIII alone, EcoRI+HindIII, or BamHI+HindIII can ligate a broken half-GOI into Crimson Red damaged plasmid!
+                if (!analysis.reIds.includes("SalI")) {
+                  ligated = true;
+                  visualKind = "broken_goi";
+                  tallyKey = "broken";
+                  symKey = "broken"; // ✕ Crimson Red
+                  burstCol = 0xef4444;
+                }
+              }
+            }
+
+            const mid = a.mesh.position.clone().add(b.mesh.position).multiplyScalar(0.5);
+
+            if (ligated) {
+              sceneRoot.remove(a.mesh);
+              disposeObject3D(a.mesh);
+              sceneRoot.remove(b.mesh);
+              disposeObject3D(b.mesh);
+
+              a.mesh = buildOutcomePlasmid3D(visualKind);
+              a.mesh.position.copy(mid);
+              triggerOutcomeMorph(a.mesh);
+              a.vel.multiplyScalar(0.55);
+              a.type = tallyKey;
+              sceneRoot.add(a.mesh);
+              entities.splice(j, 1);
+
+              state.ligTally[tallyKey]++;
+              summonNearestLigase(mid);
+              spawnBurst3D(mid, burstCol, 16);
+              spawnSymbolBadge(symKey, mid);
+              renderStage3ProportionTracker();
+              break;
+            } else {
+              // Incompatible sticky ends -> physical recoil bounce + compact "!" badge!
+              const normal = b.mesh.position.clone().sub(a.mesh.position).normalize();
+              a.vel.copy(normal).multiplyScalar(-2.5);
+              b.vel.copy(normal).multiplyScalar(2.7);
+              a.cooldown = 0.85;
+              b.cooldown = 0.85;
+              spawnBurst3D(mid, 0xf59e0b, 10);
+              spawnSymbolBadge("noMatch", mid);
+            }
+          }
+        }
+      }
+    }
+
+    /* ==========================================================================
+       11. STAGE 4 3D SCENE: HEAT SHOCK (EXACT STAGE 3 OUTCOME COLORS + BOUNCE!)
+       ========================================================================== */
+    function createEColi3D(hasPore) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: hasPore ? 0x0ea5e9 : 0x64748b,
+        emissive: hasPore ? 0x0284c7 : 0x1e293b,
+        emissiveIntensity: 0.24,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.36,
+        side: THREE.DoubleSide
+      });
+
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.35, 18, 1, true), bodyMat);
+      cyl.rotation.z = Math.PI / 2;
+      const capL = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), bodyMat);
+      capL.position.x = -0.675;
+      const capR = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), bodyMat);
+      capR.position.x = 0.675;
+
+      const nucleoid = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(0.23, 0.03, 34, 6, 2, 3),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.5 })
+      );
+      nucleoid.position.x = -0.26;
+      g.add(cyl, capL, capR, nucleoid);
+
+      let pore = null;
+      if (hasPore) {
+        pore = new THREE.Mesh(
+          new THREE.TorusGeometry(0.22, 0.036, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.92 })
+        );
+        pore.rotation.x = Math.PI / 2;
+        pore.position.set(0.28, 0.5, 0);
+        g.add(pore);
+      }
+      g.userData.pore = pore;
+      return g;
+    }
+
+    function samplePlasmidsFromStage3(count) {
+      const analysis = analyzeStrategy(state.selectedREs);
+      const tl = state.ligTally;
+      const weighted = [];
+      const addW = (kind, n) => { for (let i = 0; i < n; i++) weighted.push(kind); };
+
+      addW("fwd", tl.fwd);
+      addW("rev", tl.rev);
+      addW("self", tl.self);
+      addW("uncut", tl.uncut);
+      if (tl.broken > 0) addW(analysis.cutsAbGene ? "broken_ab" : "broken_goi", tl.broken);
+
+      // Realistic pool fallback if student clicked Transform immediately before open plasmids closed
+      if (weighted.length <= 3) {
+        if (analysis.mode === "optimal_double") { addW("fwd", 8); addW("uncut", 1); }
+        else if (analysis.mode === "single_cut_50_50") { addW("fwd", 3); addW("rev", 3); addW("self", 3); addW("uncut", 1); }
+        else if (analysis.mode === "broken_ab") { addW("broken_ab", 8); }
+        else if (analysis.mode === "broken_goi") { addW("broken_goi", 5); addW("self", 2); addW("uncut", 1); }
+        else if (analysis.plasmidCanSelfLigate) { addW("self", 5); addW("uncut", 2); }
+        else { addW("uncut", 5); }
+      }
+
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push(weighted[Math.floor(Math.random() * weighted.length)]);
+      }
+      return out;
+    }
+
+    function buildStage4Scene() {
+      clearSceneRoot();
+      resetCamera();
+      state.heatShockTime = 0;
+
+      const sampled = samplePlasmidsFromStage3(6);
+      const labelForKind = (k) => {
+        if (k === "fwd") return { txt: "GOI → ✓", col: "#6ee7b7", vis: "fwd" };
+        if (k === "rev") return { txt: "GOI ← ⇄", col: "#fde047", vis: "rev" };
+        if (k === "self") return { txt: t("spSelf"), col: "#e879f9", vis: "self" };
+        if (k === "uncut") return { txt: t("lblUncutPlasmid"), col: "#7dd3fc", vis: "uncut" };
+        if (k === "broken_ab") return { txt: t("lblAbDisrupted"), col: "#fca5a5", vis: "broken_ab" };
+        return { txt: "GOI ✕", col: "#fca5a5", vis: "broken_goi" };
+      };
+
+      const positions = [
+        new THREE.Vector3(-3.1, 1.2, 0.2),
+        new THREE.Vector3(0.0, 1.3, -0.3),
+        new THREE.Vector3(3.1, 1.2, 0.2),
+        new THREE.Vector3(-2.9, -1.35, 0.3),
+        new THREE.Vector3(0.1, -1.4, -0.2),
+        new THREE.Vector3(3.1, -1.3, 0.3)
+      ];
+
+      const cells = [];
+      positions.forEach((pos, idx) => {
+        const transformed = idx < 3; // Top row = 3 transformed; Bottom row = 3 untransformed (plasmids visibly bounce away!)
+        const info = labelForKind(sampled[idx]);
+        const cell = createEColi3D(transformed);
+        cell.position.copy(pos);
+        cell.rotation.y = idx % 2 === 0 ? 0.16 : -0.16;
+        sceneRoot.add(cell);
+
+        // Seamless color continuity using buildOutcomePlasmid3D!
+        const plasmidObj = buildOutcomePlasmid3D(info.vis);
+        plasmidObj.scale.setScalar(0.46);
+
+        const startP = pos.clone().add(new THREE.Vector3(0.3, 1.48, 0.12));
+        const surfaceP = pos.clone().add(new THREE.Vector3(0.28, 0.58, 0.04));
+        const insideP = pos.clone().add(new THREE.Vector3(0.3, 0.0, 0));
+        const reboundP = pos.clone().add(new THREE.Vector3(1.38 * (idx % 2 === 0 ? 1 : -1), 1.65, 0.92));
+
+        plasmidObj.position.copy(startP);
+        sceneRoot.add(plasmidObj);
+
+        if (transformed) {
+          register3DLabel(info.txt, plasmidObj, new THREE.Vector3(0, 0.44, 0), info.col);
+        } else {
+          register3DLabel(t("lblUntransformed"), cell, new THREE.Vector3(0, -0.78, 0), "#fda4af");
+        }
+
+        cells.push({
+          cell, plasmidObj, transformed,
+          startP, surfaceP, insideP, reboundP,
+          delay: idx * 0.26, burstDone: false
+        });
+      });
+
+      stage4Handles = { cells };
+    }
+
+    function updateStage4Scene(dt) {
+      if (!stage4Handles) return;
+      state.heatShockTime += dt;
+      const tNow = state.heatShockTime;
+
+      stage4Handles.cells.forEach((c, idx) => {
+        c.cell.position.y += Math.sin(tNow * 1.3 + idx) * dt * 0.045;
+        c.plasmidObj.rotation.y += dt * 1.9;
+
+        const localT = Math.max(0, tNow - c.delay);
+
+        if (c.transformed) {
+          if (c.cell.userData.pore) {
+            const pScale = localT < 2.5 ? 0.8 + Math.sin(tNow * 7 + idx) * 0.22 : Math.max(0.01, 1 - (localT - 2.5) * 0.9);
+            c.cell.userData.pore.scale.setScalar(pScale);
+          }
+          const p = Math.min(1, localT / 2.1);
+          const ease = 1 - Math.pow(1 - p, 3);
+          c.plasmidObj.position.lerpVectors(c.startP, c.insideP, ease);
+
+          if (p > 0.55 && !c.burstDone) {
+            c.burstDone = true;
+            spawnBurst3D(c.surfaceP, 0xfbbf24, 8);
+          }
+        } else {
+          // Untransformed E. coli: closed membrane — plasmid collides with impact ripple ring & bounces away!
+          const cycle = localT % 3.4;
+          if (cycle < 1.25) {
+            const p = cycle / 1.25;
+            c.plasmidObj.position.lerpVectors(c.startP, c.surfaceP, p * p);
+            if (cycle < 0.2) c.burstDone = false;
+          } else {
+            if (!c.burstDone) {
+              c.burstDone = true;
+              spawnBurst3D(c.surfaceP, 0xef4444, 10);
+            }
+            const p = Math.min(1, (cycle - 1.25) / 1.65);
+            const easeOut = 1 - Math.pow(1 - p, 3);
+            c.plasmidObj.position.lerpVectors(c.surfaceP, c.reboundP, easeOut);
+            c.plasmidObj.rotation.z += dt * 5.5;
+          }
+        }
+      });
+    }
+
+    /* ==========================================================================
+       12. MAIN 60FPS RENDER LOOP
+       ========================================================================== */
+    function animateLoop(now) {
+      animFrameId = requestAnimationFrame(animateLoop);
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = now;
+
+      camOrbit.theta += (camOrbit.targetTheta - camOrbit.theta) * 0.12;
+      camOrbit.phi += (camOrbit.targetPhi - camOrbit.phi) * 0.12;
+      camOrbit.radius += (camOrbit.targetRadius - camOrbit.radius) * 0.12;
+
+      camera.position.set(
+        camOrbit.radius * Math.sin(camOrbit.phi) * Math.sin(camOrbit.theta),
+        camOrbit.radius * Math.cos(camOrbit.phi),
+        camOrbit.radius * Math.sin(camOrbit.phi) * Math.cos(camOrbit.theta)
+      );
+      camera.lookAt(camOrbit.targetLook);
+
+      if (ambientParticles) ambientParticles.rotation.y += dt * 0.025;
+
+      if (state.stage === 1) updateStage1Scene(dt);
+      else if (state.stage === 2) updateStage2Scene(dt);
+      else if (state.stage === 3) updateStage3Scene(dt);
+      else if (state.stage === 4) updateStage4Scene(dt);
+
+      updateFX(dt);
+      updateProjectedLabels(dt);
+      renderer.render(scene, camera);
+    }
+
+    /* ==========================================================================
+       13. STAGE 2 DUAL-END 2D STICKY END BASE-PAIRING VIEW BUILDER
+       ========================================================================== */
+    function buildJunctionHTML(leftEnzId, rightEnzId, junctionLabel) {
+      const leftEnz = leftEnzId ? ENZYMES[leftEnzId] : null;
+      const rightEnz = rightEnzId ? ENZYMES[rightEnzId] : null;
+      const isMatch = !!(leftEnz && rightEnz && leftEnz.id === rightEnz.id);
+
+      const cols = [];
+      const pushCol = (topCh, midCh, botCh, topCol, midCol, botCol) => {
+        cols.push(`
+          <div class="bp-cell">
+            <span class="top-b" style="color:${topCol}">${topCh}</span>
+            <span class="mid-b" style="color:${midCol}">${midCh}</span>
+            <span class="bot-b" style="color:${botCol}">${botCh}</span>
+          </div>
+        `);
+      };
+
+      if (isMatch) {
+        const seq = leftEnz.seq;
+        const botSeq = seq.split("").map((b) => COMP[b]).join("");
+        const col = leftEnz.color;
+        for (let i = 0; i < 6; i++) {
+          const isOverhang = i >= 1 && i <= 4;
+          if (isOverhang) {
+            pushCol(seq[i], "|", botSeq[i], col, "#10b981", col);
+          } else {
+            pushCol(seq[i], "·", botSeq[i], "#e2e8f0", "#475569", "#cbd5e1");
+          }
+        }
+      } else {
+        if (leftEnz) {
+          const seq = leftEnz.seq;
+          const botSeq = seq.split("").map((b) => COMP[b]).join("");
+          const c = leftEnz.color;
+          pushCol(seq[0], "·", botSeq[0], "#e2e8f0", "#475569", "#cbd5e1");
+          if (leftEnz.cutTop === 1) {
+            for (let i = 1; i <= 4; i++) pushCol("", "", botSeq[i], "transparent", "transparent", c);
+          } else {
+            for (let i = 1; i <= 4; i++) pushCol(seq[i], "", "", c, "transparent", "transparent");
+          }
+        } else {
+          ["A", "C", "G"].forEach((b) => pushCol(b, "·", COMP[b], "#94a3b8", "#475569", "#94a3b8"));
+        }
+
+        pushCol(" ", "✕", " ", "transparent", "#ef4444", "transparent");
+
+        if (rightEnz) {
+          const seq = rightEnz.seq;
+          const botSeq = seq.split("").map((b) => COMP[b]).join("");
+          const c = rightEnz.color;
+          if (rightEnz.cutTop === 1) {
+            for (let i = 1; i <= 4; i++) pushCol(seq[i], "", "", c, "transparent", "transparent");
+          } else {
+            for (let i = 1; i <= 4; i++) pushCol("", "", botSeq[i], "transparent", "transparent", c);
+          }
+          pushCol(seq[5], "·", botSeq[5], "#e2e8f0", "#475569", "#cbd5e1");
+        } else {
+          ["T", "G", "C"].forEach((b) => pushCol(b, "·", COMP[b], "#94a3b8", "#475569", "#94a3b8"));
+        }
+      }
+
+      const detailTag = isMatch
+        ? `${t("matchOk")} (${leftEnz.name}: ${leftEnz.overhang})`
+        : `${t("matchFail")} (${leftEnz ? leftEnz.overhang : t("noStickyLbl")} ≠ ${rightEnz ? rightEnz.overhang : t("noStickyLbl")})`;
+
+      return `
+        <div class="junction-box ${isMatch ? "match-ok" : "match-fail"}">
+          <div style="font-size:12px; color:var(--text-soft); font-weight:700; margin-bottom:4px;">${junctionLabel}</div>
+          <div class="junction-status ${isMatch ? "ok" : "fail"}">${detailTag}</div>
+          <div class="bp-align-grid">${cols.join("")}</div>
+        </div>
+      `;
+    }
+
+    function buildDualStickyEndViewHTML() {
+      const a = analyzeStrategy(state.selectedREs);
+      const pLeftCol = a.plasmidLeftRegion === "antibiotic" ? "#22c55e" : "#a855f7";
+      const pRightCol = a.plasmidRightRegion === "antibiotic" ? "#22c55e" : "#a855f7";
+      const pLeftSub = a.plasmidLeftRegion === "antibiotic" ? t("lblAbDisrupted") : t("lblInsertionSite");
+      const pRightSub = a.plasmidRightRegion === "antibiotic" ? t("lblAbDisrupted") : t("lblInsertionSite");
+
+      let goiMiddleHTML = "";
+      if (a.cutsGoiInside) {
+        goiMiddleHTML = `
+          <div class="dna-block" style="border-color:#14b8a6; background:rgba(20,184,166,0.16);">
+            <div class="dna-block-title" style="color:#5eead4;">${t("goiPart1Lbl")}</div>
+            <div class="dna-block-sub">${a.goiLeftEnz ? ENZYMES[a.goiLeftEnz].name : t("uncutEndLbl")}</div>
+          </div>
+          <div class="goi-cut-alert">
+            <div>${t("cutInsideGoiLbl")}</div>
+            <div style="font-family:var(--font-mono); margin-top:2px;">HindIII (AGCT)</div>
+          </div>
+          <div class="dna-block" style="border-color:#14b8a6; background:rgba(20,184,166,0.16);">
+            <div class="dna-block-title" style="color:#5eead4;">${t("goiPart2Lbl")}</div>
+            <div class="dna-block-sub">${a.goiRightEnz ? ENZYMES[a.goiRightEnz].name : t("uncutEndLbl")}</div>
+          </div>
+        `;
+      } else {
+        goiMiddleHTML = `
+          <div class="dna-block" style="border-color:#14b8a6; background:rgba(20,184,166,0.18); min-width:168px;">
+            <div class="dna-block-title" style="color:#5eead4;">${t("goiCenterLbl")}</div>
+            <div class="dna-block-sub" style="color:#fbbf24; font-weight:700;">
+              ${a.goiLeftEnz ? ENZYMES[a.goiLeftEnz].name : t("uncutEndLbl")} ━━→━━ ${a.goiRightEnz ? ENZYMES[a.goiRightEnz].name : t("uncutEndLbl")}
+            </div>
+          </div>
+        `;
+      }
+
+      let noteText = t("mismatchNote");
+      let noteBorder = "#ef4444";
+      let noteColor = "#fca5a5";
+      if (a.mode === "optimal_double") {
+        noteText = t("doubleStickyNote"); noteBorder = "#10b981"; noteColor = "#6ee7b7";
+      } else if (a.mode === "single_cut_50_50") {
+        noteText = t("sameStickyNote"); noteBorder = "#f97316"; noteColor = "#fdba74";
+      } else if (a.mode === "broken_goi") {
+        noteText = t("brokenGoiNote"); noteBorder = "#f43f5e"; noteColor = "#fda4af";
+      } else if (a.mode === "broken_ab") {
+        noteText = t("brokenAbNote"); noteBorder = "#ef4444"; noteColor = "#fca5a5";
+      }
+
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">🧬 ${t("dualTitle")}</div>
+            <span class="badge badge-cyan">${state.selectedREs.join(" + ")}</span>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">${t("dualSub")}</p>
+          <div class="seq-box-wrapper" style="padding:14px 12px;">
+            <div class="dual-diagram-row">
+              <div class="dna-block" style="border-color:${pLeftCol}; background:${pLeftCol}1f;">
+                <div class="dna-block-title" style="color:${pLeftCol};">${t("plasmidLeftLbl")}</div>
+                <div class="dna-block-sub">${pLeftSub}</div>
+                <div class="dna-block-sub" style="color:${ENZYMES[a.plasmidLeftEnz].color}; font-weight:800; margin-top:2px;">
+                  ${a.plasmidLeftEnz} (${ENZYMES[a.plasmidLeftEnz].overhang})
+                </div>
+              </div>
+
+              ${buildJunctionHTML(a.plasmidLeftEnz, a.goiLeftEnz, state.lang === "zh" ? "左端接口" : "Left Junction")}
+              ${goiMiddleHTML}
+              ${buildJunctionHTML(a.goiRightEnz, a.plasmidRightEnz, state.lang === "zh" ? "右端接口" : "Right Junction")}
+
+              <div class="dna-block" style="border-color:${pRightCol}; background:${pRightCol}1f;">
+                <div class="dna-block-title" style="color:${pRightCol};">${t("plasmidRightLbl")}</div>
+                <div class="dna-block-sub">${pRightSub}</div>
+                <div class="dna-block-sub" style="color:${ENZYMES[a.plasmidRightEnz].color}; font-weight:800; margin-top:2px;">
+                  ${a.plasmidRightEnz} (${ENZYMES[a.plasmidRightEnz].overhang})
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--bg-inner); border:1px solid ${noteBorder}; font-size:13px; color:${noteColor}; font-weight:600;">
+            ${noteText}
+          </div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       14. STAGE 1 STRICTLY-BOUNDED DUAL DNA SEQUENCE VIEWER
+       ========================================================================== */
+    function buildSequenceStripHTML(seqStr, regionClassFn, siteList) {
+      const hlMap = {}, topCut = {}, botCut = {}, tagMap = {};
+      siteList.forEach(({ enz, seqIdx }) => {
+        for (let k = 0; k < enz.seq.length; k++) hlMap[seqIdx + k] = enz;
+        topCut[seqIdx + enz.cutTop - 1] = enz;
+        botCut[seqIdx + enz.cutBot - 1] = enz;
+        tagMap[seqIdx] = enz;
+      });
+
+      let cols = "";
+      for (let i = 0; i < seqStr.length; i++) {
+        const bTop = seqStr[i];
+        const bBot = COMP[bTop];
+        const regCls = regionClassFn(i);
+        const e = hlMap[i];
+        const sty = e ? `style="background:${e.color}38; box-shadow:inset 0 -2px 0 ${e.color};"` : "";
+
+        cols += `
+          <div class="bp-col ${regCls}" ${sty}>
+            ${tagMap[i] ? `<span class="site-tag" style="background:${tagMap[i].color}">${tagMap[i].name}</span>` : ""}
+            ${topCut[i] ? `<span class="cut-top" style="color:${topCut[i].color}">↓</span>` : ""}
+            <span class="bp-top">${bTop}</span>
+            <span class="bp-bond">⋮</span>
+            <span class="bp-bot">${bBot}</span>
+            ${botCut[i] ? `<span class="cut-bot" style="color:${botCut[i].color}">↑</span>` : ""}
+          </div>
+        `;
+      }
+      return `<div class="seq-strip">${cols}</div>`;
+    }
+
+    function buildStage1SequenceViewerHTML() {
+      const goiSiteHits = [];
+      const plasmidSiteHits = [];
+      state.selectedREs.forEach((id) => {
+        const enz = ENZYMES[id];
+        enz.goiSites.forEach((s) => goiSiteHits.push({ enz, seqIdx: s.seqIdx }));
+        plasmidSiteHits.push({ enz, seqIdx: enz.plasmidSeqIdx });
+      });
+
+      const goiHTML = buildSequenceStripHTML(
+        GOI_SEQ,
+        (i) => (i >= GOI_CODING_START && i <= GOI_CODING_END ? "reg-goi" : ""),
+        goiSiteHits
+      );
+
+      const plasmidHTML = buildSequenceStripHTML(
+        PLASMID_SEQ,
+        (i) => {
+          if (i >= PLASMID_INS_START && i <= PLASMID_INS_END) return "reg-ins";
+          if (i >= PLASMID_AB_START && i <= PLASMID_AB_END) return "reg-ab";
+          return "";
+        },
+        plasmidSiteHits
+      );
+
+      return `
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">🧬 ${t("seqViewerTitle")}</div>
+            <span class="badge badge-cyan">${t("seqScrollHint")}</span>
+          </div>
+
+          <div class="seq-section-label">
+            <span>${t("seqGoiTitle")}</span>
+            <span style="color:#5eead4; font-size:12px;">■ ${t("seqGoiHint")}</span>
+          </div>
+          <div class="seq-box-wrapper">${goiHTML}</div>
+
+          <div class="seq-section-label">
+            <span>${t("seqPlasmidTitle")}</span>
+            <span style="color:#cbd5e1; font-size:12px;">${t("seqPlasmidHint")}</span>
+          </div>
+          <div class="seq-box-wrapper">${plasmidHTML}</div>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       15. STAGE 4 CLEAN NUMBERED SELECTION PLATES, INSPECTOR & HKDSE REFLECTION
+       ========================================================================== */
+    function generatePlateColonies() {
+      const analysis = analyzeStrategy(state.selectedREs);
+      const types = [];
+
+      if (analysis.mode === "broken_ab") {
+        // PstI disrupted the Antibiotic resistance gene -> 0 colonies survive!
+      } else if (analysis.mode === "optimal_double") {
+        for (let i = 0; i < 9; i++) types.push("fwd");
+        types.push("uncut");
+      } else if (analysis.mode === "single_cut_50_50") {
+        types.push("fwd", "rev", "self", "fwd", "rev", "self", "uncut", "fwd", "rev", "self");
+      } else if (analysis.mode === "broken_goi") {
+        if (analysis.reIds.includes("SalI")) {
+          types.push("uncut", "uncut", "uncut", "uncut");
+        } else {
+          types.push("broken_goi", "broken_goi", "self", "broken_goi", "uncut", "self", "broken_goi", "broken_goi");
+        }
+      } else if (analysis.plasmidCanSelfLigate) {
+        types.push("self", "self", "uncut", "self", "self", "uncut", "self");
+      } else {
+        types.push("uncut", "uncut", "uncut", "uncut");
+      }
+
+      const placed = [];
+      types.forEach((tp, idx) => {
+        let x = 120, y = 120;
+        for (let tries = 0; tries < 140; tries++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = 18 + Math.sqrt(Math.random()) * 73;
+          const cx = 120 + Math.cos(ang) * rad;
+          const cy = 120 + Math.sin(ang) * rad;
+          if (placed.every((p) => Math.hypot(p.x - cx, p.y - cy) > 30)) {
+            x = cx; y = cy; break;
+          }
+        }
+        placed.push({ id: idx + 1, type: tp, x, y, r: 12.5 });
+      });
+
+      state.colonies = placed;
+      state.selectedColonyId = placed.length > 0 ? placed[0].id : null;
+    }
+
+    function selectColony(id) {
+      state.selectedColonyId = id;
+      renderLeftLower();
+      renderRightColumn();
+    }
+
+    function getColonyDetails(type) {
+      return {
+        fwd:        { color: "#10b981", plasmid: t("spFwd"),    goi: t("goiFwd"),    ins: t("insYes"),      ok: true },
+        rev:        { color: "#f97316", plasmid: t("spRev"),    goi: t("goiRev"),    ins: t("insNoRev"),    ok: false },
+        self:       { color: "#e879f9", plasmid: t("spSelf"),   goi: t("goiAbsent"), ins: t("insNoEmpty"),  ok: false },
+        uncut:      { color: "#38bdf8", plasmid: t("spUncut"),  goi: t("goiAbsent"), ins: t("insNoEmpty"),  ok: false },
+        broken_goi: { color: "#ef4444", plasmid: t("spBroken"), goi: t("goiBroken"), ins: t("insNoBroken"), ok: false }
+      }[type];
+    }
+
+    function buildControlPlateSVG() {
+      let dots = "";
+      for (let i = 0; i < 66; i++) {
+        const a = i * 137.5 * (Math.PI / 180);
+        const r = 10 + Math.sqrt(i / 66) * 86;
+        dots += `<circle cx="${(120 + Math.cos(a) * r).toFixed(1)}" cy="${(120 + Math.sin(a) * r).toFixed(1)}" r="4.6" fill="#fde68a" opacity="0.9" />`;
+      }
+      return `
+        <svg viewBox="0 0 240 240" width="100%" height="100%" role="img" aria-label="Control Plate">
+          <circle cx="120" cy="120" r="110" fill="#1e293b" stroke="#64748b" stroke-width="5" />
+          <circle cx="120" cy="120" r="102" fill="#162134" stroke="#334155" stroke-width="1.5" />
+          ${dots}
+        </svg>
+      `;
+    }
+
+    // Clean, static numbered colonies (1, 2, 3...) — NO spinning dotted circle, NO flying red dots!
+    function buildSelectionPlateSVG() {
+      let inner = "";
+      if (state.colonies.length === 0) {
+        inner = `<text x="120" y="124" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="800">${t("zeroColonies")}</text>`;
+      } else {
+        state.colonies.forEach((c) => {
+          const isSel = state.selectedColonyId === c.id;
+          inner += `
+            <g class="colony-btn" onclick="selectColony(${c.id})">
+              ${isSel ? `<circle cx="${c.x}" cy="${c.y}" r="${c.r + 4.5}" fill="none" stroke="#22d3ee" stroke-width="3" />` : ""}
+              <circle class="colony-circle" cx="${c.x}" cy="${c.y}" r="${c.r}" fill="#fef08a" stroke="#0f172a" stroke-width="1.8" />
+              <text x="${c.x}" y="${c.y + 4.5}" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="900">${c.id}</text>
+            </g>
+          `;
+        });
+      }
+
+      return `
+        <svg viewBox="0 0 240 240" width="100%" height="100%" role="img" aria-label="Antibiotic Selection Plate">
+          <circle cx="120" cy="120" r="110" fill="#0f2537" stroke="#22d3ee" stroke-width="4.5" />
+          <circle cx="120" cy="120" r="102" fill="#0b1d2e" stroke="#0369a1" stroke-width="1.5" />
+          ${inner}
+        </svg>
+      `;
+    }
+
+    function buildHKDSEVerdictHTML(analysis) {
+      const zh = state.lang === "zh";
+      let cls = "verdict-card verdict-fail";
+      let title = "";
+      let body = "";
+      let bullets = [];
+
+      if (analysis.mode === "optimal_double") {
+        cls = "verdict-card verdict-gold";
+        title = zh ? "🥇 最佳策略：雙酶切定向克隆 (EcoRI + BamHI)" : "🥇 Optimal Strategy: Double-Enzyme Directional Cloning (EcoRI + BamHI)";
+        body = zh
+          ? "極佳的實驗設計！同時使用 EcoRI 與 BamHI 切割質粒的「插入位點」和目標基因 GOI (胰島素基因) 兩側，產生兩種不同的黏性末端 (AATT 與 GATC)，徹底防止質粒自連（0% 洋紅色自連質粒），並確保 100% 重組質粒皆轉成翠綠色（正向 GOI →）！"
+          : "Outstanding design! Cutting both the plasmid's Insertion site and GOI (Insulin gene) flanks with EcoRI + BamHI creates two different sticky ends (AATT & GATC). This prevents plasmid self-ligation (0% magenta empty plasmids) and guarantees 100% Emerald Green correct forward recombinants (GOI →)!";
+        bullets = zh ? [
+          "質粒兩端黏性末端不配對，無法自連成空質粒。",
+          "所有重組質粒均帶正確方向 (→) 的 GOI (胰島素基因)，能生產人類胰島素。",
+          "重點：抗生素篩選能淘汰未轉化細菌，但極少數「未切割質粒」仍帶有完整「抗生素抗性基因」，故培養皿上仍可見個別空質粒菌落！"
+        ] : [
+          "Non-matching sticky ends on the open plasmid prevent self-ligation.",
+          "Every recombinant plasmid carries GOI (Insulin gene) in the correct direction (→) to produce functional human insulin.",
+          "Key HKDSE point: Antibiotic selection eliminates untransformed bacteria, but rare uncut plasmids still keep an intact Antibiotic resistance gene and survive as non-producing colonies!"
+        ];
+      } else if (analysis.mode === "single_cut_50_50") {
+        cls = "verdict-card verdict-silver";
+        const enzName = analysis.reIds[0];
+        title = zh ? `🥈 部分成功：單酶切克隆 (${enzName})` : `🥈 Partial Success: Single-Enzyme Digestion (${enzName})`;
+        body = zh
+          ? `單用 ${enzName} 雖能產生部分翠綠色（正向 GOI →）菌落，但兩端黏性末端完全相同，導致：(1) 約 50% 重組質粒的 GOI 方向倒轉（橙色環 ←）；(2) 大量切開的質粒自連成空質粒（洋紅色環）。`
+          : `Single digestion with ${enzName} produces some Emerald Green (forward GOI →) colonies, but because both ends have identical sticky ends: (1) ~50% of recombinants insert GOI backwards (Orange ring ←), and (2) many plasmids self-ligate (Magenta ring).`;
+        bullets = zh ? [
+          "橙色（倒轉 GOI）、洋紅色（自連空質粒）及原色（未切割質粒）皆保留完整的「抗生素抗性基因」，因此在抗生素篩選培養皿上全數存活！",
+          "試試同時選用「EcoRI + BamHI」進行雙酶切，即可消除自連並確保 100% 正確方向。"
+        ] : [
+          "Orange (reversed GOI), Magenta (self-ligated empty), and Original Multi-Color (uncut) plasmids ALL keep an intact Antibiotic resistance gene, so they all grow on the antibiotic plate!",
+          "Try double digestion with EcoRI + BamHI to eliminate self-ligation and guarantee 100% forward GOI orientation."
+        ];
+      } else if (analysis.mode === "broken_ab") {
+        title = zh ? "❌ 實驗失敗：破壞了抗生素抗性基因 (PstI)" : "❌ Failed: Antibiotic Resistance Gene Disrupted (PstI)";
+        body = zh
+          ? "PstI 切開了質粒上的「抗生素抗性基因」（試管內變成深紅色受損質粒）！即使部分細菌成功轉化，亦因喪失抗生素抗性而在抗生素篩選培養皿上全數死亡（0 個菌落）。"
+          : "PstI cut directly inside the plasmid's Antibiotic resistance gene (turning plasmids Crimson Red)! Because the resistance gene is disrupted, 0 colonies survive on the Antibiotic Selection Plate.";
+        bullets = zh ? [
+          "選用限制酶時，切點必須位於「插入位點」，切勿破壞「抗生素抗性基因」或「質粒其他重要基因」。"
+        ] : [
+          "Always choose restriction enzyme(s) that cut inside the Insertion site — never inside the Antibiotic resistance gene."
+        ];
+      } else if (analysis.mode === "broken_goi") {
+        title = zh ? "❌ 實驗失敗：切斷了目標基因 GOI (HindIII)" : "❌ Failed: Cut Inside GOI (Insulin gene) (HindIII)";
+        body = zh
+          ? "HindIII 直接從中間切斷了目標基因 GOI (胰島素基因)，形成深紅色受損質粒！雖然質粒的「抗生素抗性基因」保持完整令細菌存活於培養皿，但 0 個菌落能生產功能性人類胰島素。"
+          : "HindIII cut right inside the GOI (Insulin gene) coding sequence, producing Crimson Red damaged plasmids! Although bacteria survive on the antibiotic plate (intact Antibiotic resistance gene), 0 colonies produce functional insulin.";
+        bullets = zh ? [
+          "必須先檢查 GOI 鹼基序列，確保限制酶只在 GOI 兩側切割而不會切入基因內部。"
+        ] : [
+          "Always check the GOI DNA sequence first to make sure your enzyme(s) never cut inside the coding region."
+        ];
+      } else if (analysis.mode === "goi_uncut") {
+        title = zh ? "❌ 實驗失敗：SalI 沒有切割目標基因 GOI" : "❌ Failed: SalI Has 0 Cut Sites on GOI";
+        body = zh
+          ? "SalI 只切開質粒的「插入位點」，但目標基因 GOI 片段上完全沒有 SalI 切點！未切割的 GOI 無法配對並不斷彈開，最終培養皿上只有洋紅色自連空質粒及原色未切割質粒。"
+          : "SalI cuts the plasmid's Insertion site, but has ZERO cut sites on the GOI fragment! The uncut GOI keeps bouncing off during ligation, leaving only Magenta self-ligated and Original uncut empty plasmids on the plate.";
+        bullets = zh ? [
+          "所選限制酶必須同時切割質粒「插入位點」和 GOI 片段兩側（例如 EcoRI、BamHI，或最佳雙酶切 EcoRI + BamHI）。"
+        ] : [
+          "Your enzyme(s) must cut BOTH the plasmid Insertion site and both flanks of GOI (try EcoRI, BamHI, or optimal EcoRI + BamHI)."
+        ];
+      } else {
+        title = zh ? "❌ 實驗失敗：黏性末端無法兩端配對" : "❌ Failed: Sticky Ends Could Not Match Both Sides";
+        body = zh
+          ? `使用 ${analysis.reIds.join(" + ")} 時，質粒其中一端的 SalI 黏性末端在 GOI 片段上找不到配對，導致 GOI 不斷彈開而無法閉合成重組質粒。`
+          : `With ${analysis.reIds.join(" + ")}, the SalI end on the plasmid has no matching sticky end on the GOI fragment, so GOI bounces off and cannot form recombinant plasmids. Only rare uncut plasmids survive on the antibiotic plate.`;
+        bullets = zh ? [
+          "請改用同時能切割質粒「插入位點」和 GOI 兩側的組合：EcoRI + BamHI！"
+        ] : [
+          "Switch SalI to an enzyme that also flanks GOI — EcoRI + BamHI gives optimal directional cloning!"
+        ];
+      }
+
+      return `
+        <section class="${cls}">
+          <div style="font-size:15px; font-weight:800; margin-bottom:6px;">${title}</div>
+          <p style="font-size:13px; color:#e2e8f0;">${body}</p>
+          <ul class="hkdse-list">${bullets.map((b) => `<li>${b}</li>`).join("")}</ul>
+          <button class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="resetExperiment()">
+            ${t("btnTryAnother")}
+          </button>
+        </section>
+      `;
+    }
+
+    /* ==========================================================================
+       16. NAVIGATION & UI RENDERING
+       ========================================================================== */
+    function setLanguage(lang) {
+      state.lang = lang;
+      document.getElementById("btnLangEn").classList.toggle("active", lang === "en");
+      document.getElementById("btnLangZh").classList.toggle("active", lang === "zh");
+      renderAllUI();
+      if (state.stage === 1) buildStage1Scene();
+      else if (state.stage === 2) buildStage2Scene();
+      else if (state.stage === 3) {
+        // Keep Stage 3 live state intact when toggling language!
+        renderStage3ProportionTracker();
+      } else if (state.stage === 4) {
+        buildStage4Scene();
+      }
+    }
+
+    function resetExperiment() {
+      state.stage = 1;
+      state.maxStage = 1;
+      state.selectedREs = [];
+      state.selectedColonyId = null;
+      state.colonies = [];
+      renderAllUI();
+      buildStage1Scene();
+    }
+
+    function goToStage(n) {
+      if (n > state.maxStage) return;
+      state.stage = n;
+      renderAllUI();
+      if (n === 1) buildStage1Scene();
+      else if (n === 2) buildStage2Scene();
+      else if (n === 3) buildStage3Scene();
+      else if (n === 4) buildStage4Scene();
+    }
+
+    function toggleEnzyme(id) {
+      const idx = state.selectedREs.indexOf(id);
+      if (idx >= 0) {
+        state.selectedREs.splice(idx, 1);
+      } else {
+        if (state.selectedREs.length >= 2) {
+          showToast(t("maxReToast"));
+          return;
+        }
+        state.selectedREs.push(id);
+      }
+      state.maxStage = 1;
+      renderAllUI();
+      buildStage1Scene();
+    }
+
+    function startStage2() {
+      if (state.selectedREs.length === 0) return;
+      state.stage = 2;
+      state.maxStage = Math.max(state.maxStage, 2);
+      renderAllUI();
+      buildStage2Scene();
+    }
+
+    function startStage3() {
+      state.stage = 3;
+      state.maxStage = Math.max(state.maxStage, 3);
+      renderAllUI();
+      buildStage3Scene();
+    }
+
+    function startStage4() {
+      state.stage = 4;
+      state.maxStage = 4;
+      generatePlateColonies();
+      renderAllUI();
+      buildStage4Scene();
+    }
+
+    function toggleLigPlay() {
+      state.ligRunning = !state.ligRunning;
+      const b = document.getElementById("btnLigPlay");
+      if (b) b.textContent = state.ligRunning ? t("pause") : t("play");
+    }
+
+    function setLigSpeed(spd) {
+      state.ligSpeed = spd;
+      renderViewportBottomHUD();
+    }
+
+    function renderAllUI() {
+      document.getElementById("hdrTitle").textContent = t("hdrTitle");
+      document.getElementById("hdrSub").textContent = t("hdrSub");
+      document.getElementById("btnResetTop").textContent = t("resetBtn");
+      document.getElementById("viewportBadge").textContent = t("viewportHint");
+      document.getElementById("btnCamReset").textContent = t("camReset");
+
+      const vpShell = document.getElementById("viewportShell");
+      vpShell.classList.toggle("stage3-tall", state.stage === 3);
+      vpShell.classList.toggle("stage4-compact", state.stage === 4);
+      setTimeout(handleResize, 20);
+
+      renderStepper();
+      renderTubeBanner();
+      renderViewportBottomHUD();
+      renderLeftLower();
+      renderRightColumn();
+    }
+
+    function renderStepper() {
+      document.getElementById("stepperNav").innerHTML = t("steps").map((lbl, idx) => {
+        const num = idx + 1;
+        const active = state.stage === num;
+        const done = num < state.stage;
+        const click = num <= state.maxStage && num !== state.stage;
+        return `
+          <div class="step-pill ${active ? "active" : ""} ${done ? "done" : ""} ${click ? "clickable" : ""}"
+               onclick="${click ? `goToStage(${num})` : ""}">
+            <div class="step-num">${done ? "✓" : num}</div>
+            <div class="step-text">${lbl}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTubeBanner() {
+      const cfg = {
+        1: { col: "#38bdf8", liq: "#0ea5e9", drop: false, reagents: state.selectedREs.length ? `pBio-DSE1 + GOI + ${state.selectedREs.join(" + ")}` : "pBio-DSE1 + GOI" },
+        2: { col: "#fbbf24", liq: "#22d3ee", drop: true, reagents: state.selectedREs.join(" + ") },
+        3: { col: "#d8b4fe", liq: "#a855f7", drop: true, reagents: `${t("lblLigase")} + ${state.selectedREs.join(" + ")}` },
+        4: { col: "#fda4af", liq: "#f59e0b", drop: true, reagents: "E. coli + CaCl₂ + Ligation Mix" }
+      }[state.stage];
+
+      document.getElementById("tubeBannerMount").innerHTML = `
+        <div class="tube-banner">
+          <div class="tube-banner-left">
+            <svg width="38" height="54" viewBox="0 0 90 132" style="flex-shrink:0;" aria-label="Microcentrifuge Tube">
+              ${cfg.drop ? `
+                <polygon points="40,2 50,2 47,22 43,22" fill="#94a3b8" />
+                <circle cx="45" cy="28" r="4" fill="${cfg.liq}">
+                  <animate attributeName="cy" values="24;78" dur="1.15s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;0" dur="1.15s" repeatCount="indefinite" />
+                </circle>
+              ` : ""}
+              <rect x="20" y="28" width="50" height="7" rx="3" fill="#334155" stroke="#64748b" stroke-width="2" />
+              <path d="M25,35 L65,35 L61,94 Q45,126 29,94 Z" fill="rgba(15,23,42,0.85)" stroke="#64748b" stroke-width="2.5" />
+              <path d="M28,74 L62,74 L60,93 Q45,121 30,93 Z" fill="${cfg.liq}" opacity="0.7" />
+              <ellipse cx="45" cy="74" rx="17" ry="3.5" fill="${cfg.liq}" />
+            </svg>
+            <div style="min-width:0;">
+              <div style="font-size:15px; font-weight:800; color:#ffffff;">${t("tubeNames")[state.stage]}</div>
+              <div style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">${cfg.reagents}</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="temp-pill" style="color:${cfg.col};">🌡 ${t("tubeTemp")[state.stage]}</span>
+            <span style="font-size:12px; color:#22d3ee; font-weight:700;">${t("tubeZoomHint")}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderViewportBottomHUD() {
+      const hud = document.getElementById("viewportHudBottom");
+      if (state.stage === 1) {
+        hud.innerHTML = "";
+      } else if (state.stage === 2) {
+        hud.innerHTML = `
+          <div class="hud-controls-bar">
+            <div class="phase-bar-wrap" id="phaseBarMount">
+              ${t("phases").map((p, i) => `<div class="phase-chip ${i === state.digestPhase ? "active" : (i < state.digestPhase ? "done" : "")}">${p}</div>`).join("")}
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="buildStage2Scene()">${t("replayCut")}</button>
+          </div>
+        `;
+      } else if (state.stage === 3) {
+        hud.innerHTML = `
+          <div class="hud-controls-bar">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button class="btn btn-secondary btn-sm" id="btnLigPlay" onclick="toggleLigPlay()">${state.ligRunning ? t("pause") : t("play")}</button>
+              <button class="btn btn-secondary btn-sm" onclick="buildStage3Scene()">${t("restart")}</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${t("speedLbl")}:</span>
+              <button class="btn btn-secondary btn-sm ${state.ligSpeed === 1 ? "btn-active-pill" : ""}" onclick="setLigSpeed(1)">1x</button>
+              <button class="btn btn-secondary btn-sm ${state.ligSpeed === 2 ? "btn-active-pill" : ""}" onclick="setLigSpeed(2)">2x</button>
+            </div>
+          </div>
+        `;
+      } else if (state.stage === 4) {
+        hud.innerHTML = `
+          <div class="hud-controls-bar">
+            <span style="font-size:13px; font-weight:700; color:#fcd34d;">🌡 ${t("heatShockTitle")}</span>
+            <button class="btn btn-secondary btn-sm" onclick="buildStage4Scene()">${t("replayHeatShock")}</button>
+          </div>
+        `;
+      }
+    }
+
+    function updateStage2PhaseHUD(phaseIdx) {
+      const mount = document.getElementById("phaseBarMount");
+      if (!mount) return;
+      mount.querySelectorAll(".phase-chip").forEach((c, i) => {
+        c.classList.toggle("active", i === phaseIdx);
+        c.classList.toggle("done", i < phaseIdx);
+      });
+    }
+
+    function renderLeftLower() {
+      const mount = document.getElementById("leftLowerMount");
+      if (state.stage === 1) {
+        mount.innerHTML = buildStage1SequenceViewerHTML();
+      } else if (state.stage === 2) {
+        mount.innerHTML = buildDualStickyEndViewHTML();
+      } else if (state.stage === 3) {
+        mount.innerHTML = "";
+      } else if (state.stage === 4) {
+        mount.innerHTML = `
+          <div class="plates-pair-grid">
+            <section class="card plate-card">
+              <div class="card-title" style="font-size:15px;">🧫 ${t("plateCtrlTitle")}</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${t("plateCtrlSub")}</div>
+              <div class="petri-wrap">${buildControlPlateSVG()}</div>
+            </section>
+            <section class="card plate-card">
+              <div class="card-title" style="font-size:15px;">🧫 ${t("plateAmpTitle")}</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${t("plateAmpSub")}</div>
+              <div class="petri-wrap">${buildSelectionPlateSVG()}</div>
+            </section>
+          </div>
+        `;
+      }
+    }
+
+    function renderRightColumn() {
+      const mount = document.getElementById("rightColumnMount");
+
+      if (state.stage === 1) {
+        const listHTML = ENZYME_ORDER.map((id) => {
+          const e = ENZYMES[id];
+          const sel = state.selectedREs.includes(id);
+          return `
+            <button type="button" class="re-card ${sel ? "selected" : ""}"
+                    style="${sel ? `border-color:${e.color};` : ""}"
+                    onclick="toggleEnzyme('${id}')">
+              <div class="re-left">
+                <span class="re-dot" style="background:${e.color}; box-shadow:0 0 8px ${e.color};"></span>
+                <div>
+                  <div class="re-name" style="color:${sel ? e.color : "#f8fafc"}">${e.name}</div>
+                  <div class="re-meta">${e.displayCut} &nbsp;·&nbsp; ${t("reOverhangLbl")}: <strong style="color:${e.color};">${e.overhang}</strong></div>
+                </div>
+              </div>
+              <span class="re-check" style="${sel ? `background:${e.color}; border-color:${e.color};` : ""}">${sel ? "✓" : ""}</span>
+            </button>
+          `;
+        }).join("");
+
+        mount.innerHTML = `
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">✂️ ${t("reTitle")}</div>
+              <span class="badge badge-cyan">${t("reCount")(state.selectedREs.length)}</span>
+            </div>
+            <div class="re-list">${listHTML}</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">${t("selectPrompt")}</p>
+            <button class="btn btn-primary btn-lg" style="width:100%;" ${state.selectedREs.length === 0 ? "disabled" : ""} onclick="startStage2()">
+              ${t("btnDigest")}
+            </button>
+          </section>
+          <section class="card">
+            <div class="card-title" style="font-size:15px;">🗺️ ${t("plasmidKeyTitle")}</div>
+            <div class="color-key-grid">
+              <div class="color-key-item"><span class="color-swatch" style="background:#a855f7;"></span><span>${t("lblInsertionSite")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#22c55e;"></span><span>${t("lblAbGene")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#f59e0b;"></span><span>${t("lblOtherGene")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#38bdf8;"></span><span>${t("lblBackbone")}</span></div>
+            </div>
+          </section>
+        `;
+      } else if (state.stage === 2) {
+        mount.innerHTML = `
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">⚡ ${t("stage2RightTitle")}</div>
+              <span class="badge badge-amber">${state.selectedREs.join(" + ")}</span>
+            </div>
+            <p style="font-size:13px; color:#e2e8f0; margin-bottom:12px;">${t("stage2RightDesc")}</p>
+
+            <div style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:6px;">${t("stage2LegendTitle")}</div>
+            <div class="color-key-grid" style="margin-bottom:14px;">
+              <div class="color-key-item"><span class="color-swatch" style="background:linear-gradient(135deg,#38bdf8,#a855f7,#22c55e);"></span><span>${t("lblUncutPlasmid")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#a855f7;"></span><span>${t("lblCutPlasmid")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#14b8a6;"></span><span>${t("lblGoiShort")}</span></div>
+              <div class="color-key-item"><span class="color-swatch" style="background:#38bdf8;"></span><span>${t("lblStickyEnd")}</span></div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button class="btn btn-primary btn-lg" id="btnProceedLigate" ${state.digestDone ? "" : "disabled"} onclick="startStage3()">
+                ${t("btnLigate")}
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="goToStage(1)">${t("btnBack1")}</button>
+            </div>
+          </section>
+        `;
+      } else if (state.stage === 3) {
+        const symRows = ["fwd", "rev", "self", "noMatch", "broken"].map((k) => {
+          const s = SYMBOLS[k];
+          return `
+            <div class="symbol-legend-row">
+              <span class="sym-icon-circle" style="color:${s.color}; border-color:${s.color};">${s.ch}</span>
+              <span>${t(s.key)}</span>
+            </div>
+          `;
+        }).join("");
+
+        mount.innerHTML = `
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">📊 ${t("propCardTitle")}</div>
+              <span class="badge badge-cyan" id="stage3ClosedBadge">0 / ${state.ligTotalPlasmids}</span>
+            </div>
+            <div id="stage3PropMount"></div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+              <button class="btn btn-primary btn-lg" onclick="startStage4()">${t("btnTransform")}</button>
+              <button class="btn btn-secondary btn-sm" onclick="goToStage(2)">${t("btnBack2")}</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div class="card-title">🔖 ${t("symLegendTitle")}</div>
+              <span class="badge badge-purple">16°C</span>
+            </div>
+            <div class="symbol-legend-list">
+              ${symRows}
+              <div class="symbol-legend-row">
+                <svg width="28" height="24" viewBox="0 0 28 22" style="flex-shrink:0;" aria-hidden="true">
+                  <path d="M14,11 L25,4 A11,10 0 1,0 25,18 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.4" />
+                </svg>
+                <span><strong>${t("lblLigase")}:</strong> ${t("symLigaseNote")}</span>
+              </div>
+            </div>
+          </section>
+        `;
+        renderStage3ProportionTracker();
+      } else if (state.stage === 4) {
+        const analysis = analyzeStrategy(state.selectedREs);
+        const selCol = state.colonies.find((c) => c.id === state.selectedColonyId);
+
+        let inspectorHTML = `<p style="color:var(--text-muted); font-size:13px;">${t("inspectorPrompt")}</p>`;
+        if (state.colonies.length === 0) {
+          inspectorHTML = `<p style="color:#fca5a5; font-weight:700; font-size:14px;">✕ ${t("zeroColonies")}</p>`;
+        } else if (selCol) {
+          const info = getColonyDetails(selCol.type);
+          inspectorHTML = `
+            <div class="inspector-header">
+              ${buildOutcomePlasmidSVG(selCol.type, 48)}
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="width:24px; height:24px; border-radius:50%; background:#fef08a; color:#0f172a; font-weight:900; font-size:13px; display:inline-flex; align-items:center; justify-content:center;">${selCol.id}</span>
+                  <strong style="color:${info.color}; font-size:16px;">${t("lblColonyNum")(selCol.id)}</strong>
+                </div>
+                <div style="font-weight:700; font-size:13px; color:${info.color}; margin-top:2px;">${info.plasmid}</div>
+              </div>
+            </div>
+            <div class="inspector-row">
+              <div class="inspector-lbl">${t("lblGoiStatus")}</div>
+              <div style="font-weight:700; color:#f8fafc;">${info.goi}</div>
+            </div>
+            <div class="inspector-row">
+              <div class="inspector-lbl">${t("lblWhySurvived")}</div>
+              <div style="font-weight:700; color:#86efac;">✓ ${t("whySurvivedText")}</div>
+            </div>
+            <div class="inspector-row">
+              <div class="inspector-lbl">${t("lblInsulinProd")}</div>
+              <div style="font-weight:800; color:${info.ok ? "#6ee7b7" : "#fca5a5"};">${info.ok ? "✓ " : "✕ "}${info.ins}</div>
+            </div>
+          `;
+        }
+
+        mount.innerHTML = `
+          <section class="card">
+            <div class="card-title" style="margin-bottom:10px;">🔎 ${t("inspectorTitle")}</div>
+            <div class="inspector-box">${inspectorHTML}</div>
+          </section>
+          ${buildHKDSEVerdictHTML(analysis)}
+        `;
+      }
+    }
+
+    // LIVE STACKED HORIZONTAL PROPORTION BAR + MINIATURE SVG PLASMID BREAKDOWN (STAGE 3)
+    function renderStage3ProportionTracker() {
+      const mount = document.getElementById("stage3PropMount");
+      const badge = document.getElementById("stage3ClosedBadge");
+      if (!mount) return;
+
+      const tl = state.ligTally;
+      const closedCount = tl.fwd + tl.rev + tl.self + tl.broken + tl.uncut;
+      const denom = Math.max(1, closedCount);
+
+      if (badge) badge.textContent = t("propCircularized")(closedCount, state.ligTotalPlasmids);
+
+      const rows = [
+        { key: "fwd",    n: tl.fwd,    col: "#10b981", lbl: t("spFwd"),    sub: t("spFwdSub"),    barStyle: "background:#10b981;" },
+        { key: "rev",    n: tl.rev,    col: "#f97316", lbl: t("spRev"),    sub: t("spRevSub"),    barStyle: "background:#f97316;" },
+        { key: "self",   n: tl.self,   col: "#e879f9", lbl: t("spSelf"),   sub: t("spSelfSub"),   barStyle: "background:#c026d3;" },
+        { key: "broken", n: tl.broken, col: "#ef4444", lbl: t("spBroken"), sub: t("spBrokenSub"), barStyle: "background:#ef4444;" },
+        { key: "uncut",  n: tl.uncut,  col: "#38bdf8", lbl: t("spUncut"),  sub: t("spUncutSub"),  barStyle: "", isUncut: true }
+      ];
+
+      const barSegmentsHTML = rows.map((r) => {
+        const wPct = (r.n / denom) * 100;
+        return `<div class="stacked-seg ${r.isUncut ? "stacked-seg-uncut" : ""}" style="width:${wPct.toFixed(1)}%; ${r.barStyle}" title="${r.lbl}: ${r.n}"></div>`;
+      }).join("");
+
+      const rowsHTML = rows.map((r) => {
+        const pct = Math.round((r.n / denom) * 100);
+        return `
+          <div class="prop-row">
+            <div class="prop-left">
+              ${buildOutcomePlasmidSVG(r.key, 34)}
+              <div style="min-width:0;">
+                <div class="prop-title" style="color:${r.col};">${r.lbl}</div>
+                <div class="prop-sub">${r.sub}</div>
+              </div>
+            </div>
+            <div class="prop-stat" style="color:${r.col};">${r.n} <span style="color:var(--text-muted);">(${pct}%)</span></div>
+          </div>
+        `;
+      }).join("");
+
+      mount.innerHTML = `
+        <div class="stacked-bar-wrap" role="img" aria-label="Live Plasmid Outcome Proportions">
+          ${barSegmentsHTML}
+        </div>
+        <div class="prop-list">${rowsHTML}</div>
+      `;
+    }
+
+    /* ==========================================================================
+       17. BOOTSTRAP ON WINDOW LOAD
+       ========================================================================== */
+    window.addEventListener("load", () => {
+      initThreeEngine();
+      renderAllUI();
+      buildStage1Scene();
+    });
+  </script>
+</body>
+</html>
